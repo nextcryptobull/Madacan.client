@@ -6,7 +6,9 @@
   "scripts": {
     "start": "node index.js",
     "dev": "nodemon index.js",
-    "test": "jest"
+    "test": "jest",
+    "build": "echo 'No build step required'",
+    "vercel": "vercel"
   },
   "keywords": ["madacan", "client", "application"],
   "author": "nextcryptobull",

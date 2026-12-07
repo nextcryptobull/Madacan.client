@@ -247,8 +247,13 @@ app.get('/api/hr/tickets/stats', (req, res) => {
   res.json(stats);
 });
 
-app.listen(PORT, () => {
-  console.log(`Madacan client server running on port ${PORT}`);
-});
-
-module.exports = app;
+// For Vercel serverless deployment
+if (process.env.NODE_ENV === 'production') {
+  module.exports = app;
+} else {
+  // For local development
+  app.listen(PORT, () => {
+    console.log(`Madacan client server running on port ${PORT}`);
+  });
+  module.exports = app;
+}
