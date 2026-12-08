@@ -3,6 +3,10 @@
     {
       "source": "/api/:match*",
       "destination": "/index.js"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/public/index.html"
     }
   ]
 }
