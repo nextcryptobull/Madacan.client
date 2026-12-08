@@ -279,5 +279,17 @@ app.get('/api/hr/tickets/stats', (req, res) => {
   res.json(stats);
 });
 
+// Catch-all route for non-API requests - this should not be needed as Vercel serves public/index.html
+// But adding it as a fallback in case there are routing issues
+app.get('*', (req, res) => {
+  // For Vercel, this should never be called for static files since they're served by the CDN
+  // Only for API routes that don't match above
+  if (req.path.startsWith('/api/')) {
+    return res.status(404).json({ error: 'API endpoint not found' });
+  }
+  // For non-API routes, let Vercel handle static file serving
+  res.status(404).json({ error: 'Page not found' });
+});
+
 // Export the app for Vercel serverless functions
 module.exports = app;
