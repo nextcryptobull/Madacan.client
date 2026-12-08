@@ -3,218 +3,419 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Madacan Client</title>
+    <title>Madacan Client Dashboard</title>
     <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
         body {
-            font-family: Arial, sans-serif;
-            max-width: 800px;
-            margin: 0 auto;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
             padding: 20px;
-            background-color: #f5f5f5;
         }
-        .container {
+        .container { max-width: 1200px; margin: 0 auto; }
+        .header {
             background: white;
-            padding: 30px;
-            border-radius: 8px;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
-        }
-        h1 {
-            color: #333;
-            text-align: center;
-            margin-bottom: 30px;
-        }
-        .status-card {
-            background: #e8f5e9;
-            padding: 20px;
-            border-radius: 8px;
+            padding: 20px 30px;
+            border-radius: 12px;
             margin-bottom: 20px;
-            border-left: 4px solid #4caf50;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
         }
-        .api-test {
-            background: #e3f2fd;
+        .header h1 { color: #333; font-size: 28px; }
+        .header p { color: #666; margin-top: 5px; }
+        .data-source {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-top: 10px;
+        }
+        .source-turso { background: #e3f2fd; color: #1565c0; }
+        .source-memory { background: #fff3e0; color: #e65100; }
+        .filters {
+            background: white;
             padding: 20px;
-            border-radius: 8px;
+            border-radius: 12px;
             margin-bottom: 20px;
-            border-left: 4px solid #2196f3;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 15px;
         }
-        .form-group {
-            margin-bottom: 15px;
+        @media (max-width: 768px) {
+            .filters { grid-template-columns: 1fr; }
         }
-        label {
-            display: block;
-            margin-bottom: 5px;
-            font-weight: bold;
-        }
-        input, select, textarea {
-            width: 100%;
-            padding: 10px;
+        .form-group { display: flex; flex-direction: column; }
+        .form-group label { font-size: 13px; font-weight: 600; color: #555; margin-bottom: 6px; }
+        .form-group select {
+            padding: 10px 12px;
             border: 1px solid #ddd;
-            border-radius: 4px;
-            box-sizing: border-box;
-        }
-        button {
-            background: #4caf50;
-            color: white;
-            padding: 12px 24px;
-            border: none;
-            border-radius: 4px;
+            border-radius: 8px;
+            font-size: 14px;
+            background: white;
             cursor: pointer;
+        }
+        .form-group select:focus { outline: none; border-color: #667eea; }
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 20px;
+        }
+        @media (max-width: 768px) {
+            .main-content { grid-template-columns: 1fr; }
+        }
+        .employee-panel {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        .panel-header {
+            padding: 15px 20px;
+            background: #f5f5f5;
+            border-bottom: 1px solid #ddd;
+            font-weight: 600;
+            color: #333;
+        }
+        .employee-list { max-height: 600px; overflow-y: auto; }
+        .employee-item {
+            padding: 15px 20px;
+            border-bottom: 1px solid #eee;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .employee-item:hover { background: #f0f4ff; }
+        .employee-item.selected { background: #e8eaff; border-left: 4px solid #667eea; }
+        .employee-item .name { font-weight: 600; color: #333; font-size: 15px; }
+        .employee-item .meta { color: #888; font-size: 13px; margin-top: 3px; }
+        .employee-item .badges { margin-top: 8px; display: flex; gap: 6px; flex-wrap: wrap; }
+        .badge {
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+        .badge-complaints { background: #ffebee; color: #c62828; }
+        .badge-leave { background: #e8f5e9; color: #2e7d32; }
+        .badge-status-active { background: #e3f2fd; color: #1565c0; }
+        .badge-status-inactive { background: #ffebee; color: #c62828; }
+        .detail-panel {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        .detail-header {
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        .detail-header h2 { font-size: 22px; }
+        .detail-header .sub { opacity: 0.9; margin-top: 5px; font-size: 14px; }
+        .detail-body { padding: 20px; }
+        .detail-empty {
+            padding: 60px 20px;
+            text-align: center;
+            color: #999;
+        }
+        .detail-empty p { font-size: 16px; }
+        .detail-section { margin-bottom: 25px; }
+        .detail-section h3 {
             font-size: 16px;
+            color: #333;
+            margin-bottom: 12px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid #f0f0f0;
         }
-        button:hover {
-            background: #45a049;
+        .info-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
         }
-        .result {
-            margin-top: 20px;
-            padding: 15px;
-            border-radius: 4px;
+        @media (max-width: 480px) {
+            .info-grid { grid-template-columns: 1fr; }
+        }
+        .info-item {
             background: #f9f9f9;
-            border: 1px solid #ddd;
+            padding: 12px;
+            border-radius: 8px;
         }
-        .success {
-            background: #e8f5e9;
-            border-color: #4caf50;
-            color: #2e7d32;
+        .info-item .label { font-size: 12px; color: #888; margin-bottom: 4px; }
+        .info-item .value { font-size: 15px; font-weight: 600; color: #333; }
+        .contract-card {
+            background: #f5f7ff;
+            border: 1px solid #e0e6ff;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 12px;
         }
-        .error {
-            background: #ffebee;
-            border-color: #f44336;
-            color: #c62828;
+        .contract-card .contract-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
         }
+        .contract-card .contract-number { font-weight: 700; color: #333; font-size: 15px; }
+        .contract-card .po-list { margin-top: 10px; }
+        .po-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 12px;
+            background: white;
+            border-radius: 6px;
+            margin-bottom: 6px;
+            font-size: 13px;
+        }
+        .po-item .po-number { font-weight: 600; color: #555; }
+        .po-item .po-amount { color: #2e7d32; font-weight: 600; }
+        .resolution-item {
+            display: flex;
+            gap: 12px;
+            padding: 12px;
+            background: #f9f9f9;
+            border-radius: 8px;
+            margin-bottom: 8px;
+        }
+        .resolution-item .date {
+            font-size: 12px;
+            color: #888;
+            white-space: nowrap;
+            min-width: 100px;
+        }
+        .resolution-item .action { font-size: 14px; color: #333; flex: 1; }
+        .resolution-item .status-tag {
+            font-size: 11px;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+        .status-closed { background: #e8f5e9; color: #2e7d32; }
+        .status-open { background: #fff3e0; color: #e65100; }
+        .loading { text-align: center; padding: 40px; color: #999; }
+        .spinner {
+            border: 3px solid #f0f0f0;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
     </style>
 </head>
 <body>
     <div class="container">
-        <h1>Madacan Client Dashboard</h1>
-        
-        <div class="status-card">
-            <h2>System Status</h2>
-            <p>This is the Madacan Client application. The backend API is running and ready to accept requests.</p>
-            <p><strong>Current Time:</strong> <span id="currentTime"></span></p>
+        <div class="header">
+            <h1>Madacan Client Dashboard</h1>
+            <p>Select a PO Number and Contract Number to view assigned employees and their status.</p>
+            <span id="dataSource" class="data-source source-memory">Loading...</span>
         </div>
 
-        <div class="api-test">
-            <h2>API Test</h2>
-            <p>Test the API endpoints to verify they're working:</p>
-            
+        <div class="filters">
             <div class="form-group">
-                <button onclick="testStatusAPI()">Test Status API</button>
+                <label for="poSelect">PO Number</label>
+                <select id="poSelect"><option value="">All POs</option></select>
             </div>
-            
             <div class="form-group">
-                <button onclick="testHealthAPI()">Test Health API</button>
+                <label for="contractSelect">Contract Number</label>
+                <select id="contractSelect"><option value="">All Contracts</option></select>
             </div>
-            
-            <div id="apiResult" class="result" style="display: none;"></div>
+            <div class="form-group">
+                <label for="employeeSelect">Assigned Employee</label>
+                <select id="employeeSelect"><option value="">All Employees</option></select>
+            </div>
         </div>
 
-        <div class="api-test">
-            <h2>Submit Ticket</h2>
-            <form id="ticketForm">
-                <div class="form-group">
-                    <label for="ticketType">Ticket Type:</label>
-                    <select id="ticketType" required>
-                        <option value="">Select type...</option>
-                        <option value="leave_permission">Leave/Permission Request</option>
-                        <option value="contract_end">Contract End Notification</option>
-                        <option value="demerit_points">Demerit Points Report</option>
-                        <option value="absence">Absence Report</option>
-                        <option value="behavior_report">Behavior Report</option>
-                    </select>
+        <div class="main-content">
+            <div class="employee-panel">
+                <div class="panel-header">Employees</div>
+                <div id="employeeList" class="employee-list">
+                    <div class="loading"><div class="spinner"></div>Loading employees...</div>
                 </div>
-                
-                <div class="form-group">
-                    <label for="employeeName">Employee Name:</label>
-                    <input type="text" id="employeeName" required>
+            </div>
+            <div class="detail-panel">
+                <div id="detailContent" class="detail-empty">
+                    <p>Select an employee to view their status, complaints, leave balance, and resolution history.</p>
                 </div>
-                
-                <div class="form-group">
-                    <label for="employeeId">Employee ID:</label>
-                    <input type="text" id="employeeId" required>
-                </div>
-                
-                <div class="form-group">
-                    <label for="reason">Reason/Description:</label>
-                    <textarea id="reason" rows="4" required></textarea>
-                </div>
-                
-                <button type="submit">Submit Ticket</button>
-            </form>
-            
-            <div id="ticketResult" class="result" style="display: none;"></div>
+            </div>
         </div>
     </div>
 
     <script>
-        // Update current time
-        function updateTime() {
-            document.getElementById('currentTime').textContent = new Date().toLocaleString();
-        }
-        updateTime();
-        setInterval(updateTime, 1000);
+        let allEmployees = [];
+        let allContracts = [];
+        let allPOs = [];
+        let selectedEmployeeId = null;
 
-        // Test Status API
-        async function testStatusAPI() {
+        async function fetchAll() {
             try {
-                const response = await fetch('/api/status');
-                const data = await response.json();
-                showResult('apiResult', `Status API Response: ${JSON.stringify(data)}`, 'success');
-            } catch (error) {
-                showResult('apiResult', `Error: ${error.message}`, 'error');
-            }
-        }
+                const [empRes, conRes, poRes] = await Promise.all([
+                    fetch('/api/employees').then(r => r.json()),
+                    fetch('/api/contracts').then(r => r.json()),
+                    fetch('/api/po').then(r => r.json())
+                ]);
 
-        // Test Health API
-        async function testHealthAPI() {
-            try {
-                const response = await fetch('/health');
-                const data = await response.json();
-                showResult('apiResult', `Health API Response: ${JSON.stringify(data)}`, 'success');
-            } catch (error) {
-                showResult('apiResult', `Error: ${error.message}`, 'error');
-            }
-        }
-
-        // Handle ticket form submission
-        document.getElementById('ticketForm').addEventListener('submit', async function(e) {
-            e.preventDefault();
-            
-            const ticketData = {
-                type: document.getElementById('ticketType').value,
-                employeeName: document.getElementById('employeeName').value,
-                employeeId: document.getElementById('employeeId').value,
-                reason: document.getElementById('reason').value
-            };
-
-            try {
-                const response = await fetch('/api/leave-request', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify(ticketData)
+                allEmployees = (empRes.data || []).map(e => {
+                    let rh = e.resolution_history;
+                    if (typeof rh === 'string') { try { rh = JSON.parse(rh); } catch (_) { rh = []; } }
+                    return { ...e, resolution_history: Array.isArray(rh) ? rh : [] };
                 });
+                allContracts = conRes.data || [];
+                allPOs = poRes.data || [];
 
-                if (response.ok) {
-                    const data = await response.json();
-                    showResult('ticketResult', `Ticket submitted successfully! ID: ${data.id}`, 'success');
-                    document.getElementById('ticketForm').reset();
-                } else {
-                    const error = await response.json();
-                    showResult('ticketResult', `Error: ${error.error}`, 'error');
-                }
+                const source = empRes.source || 'memory';
+                const ds = document.getElementById('dataSource');
+                ds.textContent = source === 'turso' ? 'Connected to Turso' : 'Using sample data (Turso not configured)';
+                ds.className = 'data-source ' + (source === 'turso' ? 'source-turso' : 'source-memory');
+
+                populateFilters();
+                renderEmployeeList(allEmployees);
             } catch (error) {
-                showResult('ticketResult', `Error: ${error.message}`, 'error');
+                document.getElementById('employeeList').innerHTML = '<div class="detail-empty"><p>Error loading data: ' + error.message + '</p></div>';
             }
+        }
+
+        function populateFilters() {
+            const poSelect = document.getElementById('poSelect');
+            const contractSelect = document.getElementById('contractSelect');
+            const employeeSelect = document.getElementById('employeeSelect');
+
+            poSelect.innerHTML = '<option value="">All POs</option>' +
+                allPOs.map(po => '<option value="' + po.po_number + '">' + po.po_number + '</option>').join('');
+            contractSelect.innerHTML = '<option value="">All Contracts</option>' +
+                allContracts.map(c => '<option value="' + c.contract_number + '">' + c.contract_number + '</option>').join('');
+            employeeSelect.innerHTML = '<option value="">All Employees</option>' +
+                allEmployees.map(e => '<option value="' + e.id + '">' + e.name + '</option>').join('');
+        }
+
+        function getFilteredEmployees() {
+            const poFilter = document.getElementById('poSelect').value;
+            const contractFilter = document.getElementById('contractSelect').value;
+            const empFilter = document.getElementById('employeeSelect').value;
+
+            let contractIds = allContracts.map(c => c.id);
+            if (contractFilter) {
+                contractIds = allContracts.filter(c => c.contract_number === contractFilter).map(c => c.id);
+            }
+            if (poFilter) {
+                const poContractIds = allPOs.filter(po => po.po_number === poFilter).map(po => po.contract_id);
+                contractIds = contractIds.filter(cid => poContractIds.includes(cid));
+            }
+            const employeeIds = allContracts.filter(c => contractIds.includes(c.id)).map(c => c.employee_id);
+            let filtered = allEmployees.filter(e => employeeIds.includes(e.id));
+            if (empFilter) {
+                filtered = filtered.filter(e => e.id === empFilter);
+            }
+            return filtered;
+        }
+
+        function renderEmployeeList(employees) {
+            const list = document.getElementById('employeeList');
+            if (!employees || employees.length === 0) {
+                list.innerHTML = '<div class="detail-empty"><p>No employees found for the selected filters.</p></div>';
+                return;
+            }
+            list.innerHTML = employees.map(e => {
+                const isSelected = e.id === selectedEmployeeId ? ' selected' : '';
+                const statusClass = e.status === 'active' ? 'badge-status-active' : 'badge-status-inactive';
+                const statusText = e.status || 'active';
+                return '<div class="employee-item' + isSelected + '" onclick="selectEmployee(\'' + e.id + '\')">' +
+                    '<div class="name">' + escapeHtml(e.name) + '</div>' +
+                    '<div class="meta">' + escapeHtml(e.position || '') + ' &middot; ' + escapeHtml(e.department || '') + '</div>' +
+                    '<div class="badges">' +
+                        '<span class="badge ' + statusClass + '">' + statusText + '</span>' +
+                        '<span class="badge badge-complaints">' + (e.complaints || 0) + ' complaint' + (e.complaints === 1 ? '' : 's') + '</span>' +
+                        '<span class="badge badge-leave">' + (e.leave_balance || 0) + ' days leave</span>' +
+                    '</div>' +
+                '</div>';
+            }).join('');
+        }
+
+        function selectEmployee(id) {
+            selectedEmployeeId = id;
+            renderEmployeeList(getFilteredEmployees());
+            renderEmployeeDetail(id);
+        }
+
+        function renderEmployeeDetail(id) {
+            const employee = allEmployees.find(e => e.id === id);
+            if (!employee) return;
+
+            const empContracts = allContracts.filter(c => c.employee_id === id);
+            const contractsHtml = empContracts.map(contract => {
+                const pos = allPOs.filter(po => po.contract_id === contract.id);
+                const poHtml = pos.length ? pos.map(po =>
+                    '<div class="po-item"><span class="po-number">' + escapeHtml(po.po_number) + '</span>' +
+                    '<span class="po-amount">$' + (po.amount || 0).toLocaleString() + '</span></div>'
+                ).join('') : '<div style="color:#999;font-size:13px;padding:8px;">No POs assigned</div>';
+                return '<div class="contract-card">' +
+                    '<div class="contract-header"><span class="contract-number">' + escapeHtml(contract.contract_number) + '</span>' +
+                    '<span class="badge badge-status-active">' + escapeHtml(contract.status || 'active') + '</span></div>' +
+                    '<div style="font-size:13px;color:#666;">' + escapeHtml(contract.start_date || '') + ' to ' + escapeHtml(contract.end_date || '') + '</div>' +
+                    '<div class="po-list">' + poHtml + '</div>' +
+                '</div>';
+            }).join('');
+
+            const history = employee.resolution_history || [];
+            const historyHtml = history.length ? history.map(h =>
+                '<div class="resolution-item">' +
+                    '<span class="date">' + escapeHtml(h.date || '') + '</span>' +
+                    '<span class="action">' + escapeHtml(h.action || '') + '</span>' +
+                    '<span class="status-tag status-' + (h.status || 'closed') + '">' + escapeHtml(h.status || 'closed') + '</span>' +
+                '</div>'
+            ).join('') : '<div style="color:#999;font-size:14px;">No resolution history recorded.</div>';
+
+            document.getElementById('detailContent').className = '';
+            document.getElementById('detailContent').innerHTML =
+                '<div class="detail-header">' +
+                    '<h2>' + escapeHtml(employee.name) + '</h2>' +
+                    '<div class="sub">' + escapeHtml(employee.position || '') + ' &middot; ' + escapeHtml(employee.department || '') + '</div>' +
+                '</div>' +
+                '<div class="detail-body">' +
+                    '<div class="detail-section">' +
+                        '<h3>Employee Information</h3>' +
+                        '<div class="info-grid">' +
+                            '<div class="info-item"><div class="label">Employee ID</div><div class="value">' + escapeHtml(employee.id || '') + '</div></div>' +
+                            '<div class="info-item"><div class="label">Email</div><div class="value">' + escapeHtml(employee.email || '') + '</div></div>' +
+                            '<div class="info-item"><div class="label">Status</div><div class="value">' + escapeHtml(employee.status || 'active') + '</div></div>' +
+                            '<div class="info-item"><div class="label">Leave Balance</div><div class="value">' + (employee.leave_balance || 0) + ' days</div></div>' +
+                            '<div class="info-item"><div class="label">Complaints</div><div class="value">' + (employee.complaints || 0) + '</div></div>' +
+                            '<div class="info-item"><div class="label">Department</div><div class="value">' + escapeHtml(employee.department || '') + '</div></div>' +
+                        '</div>' +
+                    '</div>' +
+                    '<div class="detail-section">' +
+                        '<h3>Contracts & Purchase Orders</h3>' +
+                        (contractsHtml || '<div style="color:#999;font-size:14px;">No contracts assigned.</div>') +
+                    '</div>' +
+                    '<div class="detail-section">' +
+                        '<h3>Resolution History</h3>' +
+                        historyHtml +
+                    '</div>' +
+                '</div>';
+        }
+
+        function escapeHtml(str) {
+            if (str === null || str === undefined) return '';
+            return String(str).replace(/[&<>"']/g, function(m) {
+                return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m];
+            });
+        }
+
+        document.getElementById('poSelect').addEventListener('change', function() {
+            renderEmployeeList(getFilteredEmployees());
+        });
+        document.getElementById('contractSelect').addEventListener('change', function() {
+            renderEmployeeList(getFilteredEmployees());
+        });
+        document.getElementById('employeeSelect').addEventListener('change', function() {
+            const val = this.value;
+            if (val) { selectEmployee(val); } else { selectedEmployeeId = null; renderEmployeeList(getFilteredEmployees()); }
         });
 
-        // Show result
-        function showResult(elementId, message, type) {
-            const element = document.getElementById(elementId);
-            element.textContent = message;
-            element.className = `result ${type}`;
-            element.style.display = 'block';
-        }
+        fetchAll();
     </script>
 </body>
 </html>
