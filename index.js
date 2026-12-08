@@ -279,11 +279,6 @@ app.get('/api/hr/tickets/stats', (req, res) => {
   res.json(stats);
 });
 
-// Serve the static HTML file for the root route
-app.get('/', (req, res) => {
-  res.sendFile('public/index.html', { root: __dirname });
-});
-
 // For local development only
 if (process.env.NODE_ENV !== 'production' && !process.env.VERCEL) {
   const PORT = process.env.PORT || 3000;
