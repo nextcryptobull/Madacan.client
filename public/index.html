@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Madacan Client Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            background: white;
+            padding: 20px 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            margin-bottom: 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        h1 {
+            color: #333;
+            font-size: 1.8rem;
+        }
+
+        .status {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 16px;
+            background: #e8f5e9;
+            border-radius: 20px;
+            color: #2e7d32;
+            font-weight: 500;
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            background: #4caf50;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .dashboard {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .stat-card h3 {
+            color: #666;
+            font-size: 0.9rem;
+            margin-bottom: 10px;
+        }
+
+        .stat-card .value {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .stat-card.open { border-left: 4px solid #ff9800; }
+        .stat-card.closed { border-left: 4px solid #4caf50; }
+        .stat-card.total { border-left: 4px solid #667eea; }
+
+        .content-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .content-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .card h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.3rem;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            color: #666;
+            margin-bottom: 5px;
+            font-size: 0.9rem;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 1rem;
+            transition: border-color 0.3s;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 1rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .ticket-list {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .ticket-item {
+            padding: 15px;
+            border: 1px solid #eee;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            transition: transform 0.2s;
+        }
+
+        .ticket-item:hover {
+            transform: translateX(5px);
+            border-color: #667eea;
+        }
+
+        .ticket-item h4 {
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .ticket-item .meta {
+            color: #666;
+            font-size: 0.85rem;
+            margin-bottom: 5px;
+        }
+
+        .ticket-item .badge {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+
+        .badge.open {
+            background: #fff3e0;
+            color: #e65100;
+        }
+
+        .badge.closed {
+            background: #e8f5e9;
+            color: #2e7d32;
+        }
+
+        .ticket-item .type {
+            color: #667eea;
+            font-weight: 500;
+        }
+
+        .ticket-item .actions {
+            margin-top: 10px;
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn-small {
+            padding: 6px 12px;
+            font-size: 0.85rem;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        .btn-small:hover {
+            background: #5568d3;
+        }
+
+        .btn-small.delete {
+            background: #f44336;
+        }
+
+        .btn-small.delete:hover {
+            background: #d32f2f;
+        }
+
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 15px 20px;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            transform: translateX(400px);
+            transition: transform 0.3s;
+            z-index: 1000;
+        }
+
+        .notification.show {
+            transform: translateX(0);
+        }
+
+        .notification.success {
+            border-left: 4px solid #4caf50;
+        }
+
+        .notification.error {
+            border-left: 4px solid #f44336;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .tab {
+            padding: 10px 20px;
+            background: #f5f5f5;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: background 0.3s;
+        }
+
+        .tab.active {
+            background: #667eea;
+            color: white;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+
+        .loading::after {
+            content: '...';
+            animation: dots 1.5s steps(4, end) infinite;
+        }
+
+        @keyframes dots {
+            0%, 20% { content: '.'; }
+            40% { content: '..'; }
+            60%, 100% { content: '...'; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Madacan Client Dashboard</h1>
+            <div class="status">
+                <div class="status-dot"></div>
+                <span>Connected</span>
+            </div>
+        </header>
+
+        <div class="dashboard">
+            <div class="stat-card total">
+                <h3>Total Tickets</h3>
+                <div class="value" id="totalTickets">0</div>
+            </div>
+            <div class="stat-card open">
+                <h3>Open Tickets</h3>
+                <div class="value" id="openTickets">0</div>
+            </div>
+            <div class="stat-card closed">
+                <h3>Closed Tickets</h3>
+                <div class="value" id="closedTickets">0</div>
+            </div>
+        </div>
+
+        <div class="content-grid">
+            <div class="card">
+                <h2>Submit New Ticket</h2>
+                
+                <div class="tabs">
+                    <button class="tab active" data-tab="leave">Leave Request</button>
+                    <button class="tab" data-tab="contract">Contract End</button>
+                    <button class="tab" data-tab="demerit">Demerit Points</button>
+                    <button class="tab" data-tab="absence">Absence Report</button>
+                    <button class="tab" data-tab="behavior">Behavior Report</button>
+                </div>
+
+                <form id="ticketForm">
+                    <input type="hidden" id="ticketType" name="type">
+                    
+                    <div class="form-group">
+                        <label for="employeeName">Employee Name</label>
+                        <input type="text" id="employeeName" name="employeeName" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="employeeId">Employee ID</label>
+                        <input type="text" id="employeeId" name="employeeId" required>
+                    </div>
+
+                    <div id="dynamicFields"></div>
+
+                    <button type="submit" class="btn">Submit Ticket</button>
+                </form>
+            </div>
+
+            <div class="card">
+                <h2>Recent Tickets</h2>
+                <div class="ticket-list" id="ticketList">
+                    <div class="loading">Loading tickets</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="notification" id="notification"></div>
+
+    <script>
+        // API base URL
+        const API_BASE = '/api';
+
+        // State
+        let tickets = [];
+        let currentTab = 'leave';
+
+        // Dynamic fields configuration
+        const fieldConfigs = {
+            leave: [
+                { name: 'leaveType', label: 'Leave Type', type: 'select', options: ['Annual Leave', 'Sick Leave', 'Personal Leave', 'Maternity Leave', 'Paternity Leave'] },
+                { name: 'startDate', label: 'Start Date', type: 'date' },
+                { name: 'endDate', label: 'End Date', type: 'date' },
+                { name: 'reason', label: 'Reason', type: 'textarea' }
+            ],
+            contract: [
+                { name: 'contractEndDate', label: 'Contract End Date', type: 'date' },
+                { name: 'reason', label: 'Reason', type: 'textarea' },
+                { name: 'notes', label: 'Additional Notes', type: 'textarea' }
+            ],
+            demerit: [
+                { name: 'points', label: 'Points', type: 'number', min: 1, max: 10 },
+                { name: 'violationType', label: 'Violation Type', type: 'select', options: ['Safety Violation', 'Attendance Issue', 'Performance Issue', 'Policy Violation', 'Other'] },
+                { name: 'description', label: 'Description', type: 'textarea' },
+                { name: 'reportedBy', label: 'Reported By', type: 'text' }
+            ],
+            absence: [
+                { name: 'absenceType', label: 'Absence Type', type: 'select', options: ['Unexcused Absence', 'Excused Absence', 'Late Arrival', 'Early Departure', 'No Show'] },
+                { name: 'startDate', label: 'Start Date', type: 'date' },
+                { name: 'endDate', label: 'End Date', type: 'date' },
+                { name: 'reason', label: 'Reason', type: 'textarea' },
+                { name: 'isExcused', label: 'Is Excused', type: 'checkbox' }
+            ],
+            behavior: [
+                { name: 'behaviorType', label: 'Behavior Type', type: 'select', options: ['Late Arrival', 'Early Departure', 'Inappropriate Behavior', 'Harassment', 'Disrespectful Behavior', 'Other'] },
+                { name: 'description', label: 'Description', type: 'textarea' },
+                { name: 'severity', label: 'Severity', type: 'select', options: ['Low', 'Medium', 'High', 'Critical'] },
+                { name: 'reportedBy', label: 'Reported By', type: 'text' }
+            ]
+        };
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            loadTickets();
+            setupTabs();
+            setupForm();
+        });
+
+        // Load tickets from API
+        async function loadTickets() {
+            try {
+                const response = await fetch(`${API_BASE}/hr/tickets/all`);
+                const data = await response.json();
+                tickets = data;
+                updateStats();
+                renderTickets();
+            } catch (error) {
+                console.error('Error loading tickets:', error);
+                showNotification('Failed to load tickets', 'error');
+            }
+        }
+
+        // Update statistics
+        function updateStats() {
+            const total = tickets.length;
+            const open = tickets.filter(t => t.status === 'open').length;
+            const closed = tickets.filter(t => t.status === 'closed').length;
+
+            document.getElementById('totalTickets').textContent = total;
+            document.getElementById('openTickets').textContent = open;
+            document.getElementById('closedTickets').textContent = closed;
+        }
+
+        // Render tickets
+        function renderTickets() {
+            const container = document.getElementById('ticketList');
+            
+            if (tickets.length === 0) {
+                container.innerHTML = '<p style="text-align: center; color: #666; padding: 20px;">No tickets found</p>';
+                return;
+            }
+
+            container.innerHTML = tickets.slice(0, 10).map(ticket => `
+                <div class="ticket-item">
+                    <h4>${ticket.employeeName} <span class="type">(${ticket.type.replace('_', ' ')})</span></h4>
+                    <div class="meta">ID: ${ticket.employeeId} • ${new Date(ticket.createdAt).toLocaleDateString()}</div>
+                    <span class="badge ${ticket.status}">${ticket.status}</span>
+                    <div class="actions">
+                        <button class="btn-small" onclick="closeTicket(${ticket.id})">Close</button>
+                        <button class="btn-small delete" onclick="deleteTicket(${ticket.id})">Delete</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Setup tabs
+        function setupTabs() {
+            const tabs = document.querySelectorAll('.tab');
+            tabs.forEach(tab => {
+                tab.addEventListener('click', () => {
+                    tabs.forEach(t => t.classList.remove('active'));
+                    tab.classList.add('active');
+                    currentTab = tab.dataset.tab;
+                    document.getElementById('ticketType').value = currentTab;
+                    renderDynamicFields();
+                });
+            });
+        }
+
+        // Render dynamic fields based on selected tab
+        function renderDynamicFields() {
+            const container = document.getElementById('dynamicFields');
+            const fields = fieldConfigs[currentTab] || [];
+
+            container.innerHTML = fields.map(field => {
+                if (field.type === 'select') {
+                    return `
+                        <div class="form-group">
+                            <label for="${field.name}">${field.label}</label>
+                            <select id="${field.name}" name="${field.name}" required>
+                                <option value="">Select ${field.label.toLowerCase()}</option>
+                                ${field.options.map(opt => `<option value="${opt}">${opt}</option>`).join('')}
+                            </select>
+                        </div>
+                    `;
+                } else if (field.type === 'textarea') {
+                    return `
+                        <div class="form-group">
+                            <label for="${field.name}">${field.label}</label>
+                            <textarea id="${field.name}" name="${field.name}" required></textarea>
+                        </div>
+                    `;
+                } else if (field.type === 'checkbox') {
+                    return `
+                        <div class="form-group">
+                            <label>
+                                <input type="checkbox" id="${field.name}" name="${field.name}">
+                                ${field.label}
+                            </label>
+                        </div>
+                    `;
+                } else {
+                    return `
+                        <div class="form-group">
+                            <label for="${field.name}">${field.label}</label>
+                            <input type="${field.type}" id="${field.name}" name="${field.name}" 
+                                   ${field.min ? `min="${field.min}"` : ''} 
+                                   ${field.max ? `max="${field.max}"` : ''} 
+                                   required>
+                        </div>
+                    `;
+                }
+            }).join('');
+        }
+
+        // Setup form
+        function setupForm() {
+            document.getElementById('ticketForm').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                
+                const formData = new FormData(e.target);
+                const data = Object.fromEntries(formData.entries());
+                
+                // Convert checkbox to boolean
+                if (data.isExcused) {
+                    data.isExcused = true;
+                }
+
+                try {
+                    const response = await fetch(`${API_BASE}/${currentTab}`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify(data)
+                    });
+
+                    if (response.ok) {
+                        showNotification('Ticket submitted successfully!', 'success');
+                        e.target.reset();
+                        loadTickets();
+                    } else {
+                        const error = await response.json();
+                        showNotification(error.error || 'Failed to submit ticket', 'error');
+                    }
+                } catch (error) {
+                    console.error('Error submitting ticket:', error);
+                    showNotification('Failed to submit ticket', 'error');
+                }
+            });
+        }
+
+        // Close ticket
+        async function closeTicket(id) {
+            try {
+                const response = await fetch(`${API_BASE}/hr/tickets/${id}/close`, {
+                    method: 'PATCH'
+                });
+
+                if (response.ok) {
+                    showNotification('Ticket closed successfully!', 'success');
+                    loadTickets();
+                } else {
+                    showNotification('Failed to close ticket', 'error');
+                }
+            } catch (error) {
+                console.error('Error closing ticket:', error);
+                showNotification('Failed to close ticket', 'error');
+            }
+        }
+
+        // Delete ticket
+        async function deleteTicket(id) {
+            if (!confirm('Are you sure you want to delete this ticket?')) {
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_BASE}/hr/tickets/${id}`, {
+                    method: 'DELETE'
+                });
+
+                if (response.ok) {
+                    showNotification('Ticket deleted successfully!', 'success');
+                    loadTickets();
+                } else {
+                    showNotification('Failed to delete ticket', 'error');
+                }
+            } catch (error) {
+                console.error('Error deleting ticket:', error);
+                showNotification('Failed to delete ticket', 'error');
+            }
+        }
+
+        // Show notification
+        function showNotification(message, type) {
+            const notification = document.getElementById('notification');
+            notification.textContent = message;
+            notification.className = `notification ${type} show`;
+
+            setTimeout(() => {
+                notification.classList.remove('show');
+            }, 3000);
+        }
+    </script>
+</body>
+</html>

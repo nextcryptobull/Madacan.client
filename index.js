@@ -7,6 +7,9 @@ const PORT = process.env.PORT || 3000;
 
 app.use(express.json());
 
+// Serve static files from public directory
+app.use(express.static('public'));
+
 // In-memory storage for demo purposes
 let tickets = [];
 let ticketIdCounter = 1;
