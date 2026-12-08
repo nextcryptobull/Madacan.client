@@ -7,9 +7,6 @@ const PORT = process.env.PORT || 3000;
 
 app.use(express.json());
 
-// Serve static files from public directory
-app.use(express.static('public'));
-
 // In-memory storage for demo purposes
 let tickets = [];
 let ticketIdCounter = 1;
@@ -252,7 +249,226 @@ app.get('/api/hr/tickets/stats', (req, res) => {
 
 // Serve the frontend for the root path
 app.get('/', (req, res) => {
-  res.sendFile('index.html', { root: 'public' });
+  res.send(`<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Madacan Client</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .status-card {
+            background: #e8f5e9;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border-left: 4px solid #4caf50;
+        }
+        .api-test {
+            background: #e3f2fd;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border-left: 4px solid #2196f3;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input, select, textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+        button {
+            background: #4caf50;
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        button:hover {
+            background: #45a049;
+        }
+        .result {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 4px;
+            background: #f9f9f9;
+            border: 1px solid #ddd;
+        }
+        .success {
+            background: #e8f5e9;
+            border-color: #4caf50;
+            color: #2e7d32;
+        }
+        .error {
+            background: #ffebee;
+            border-color: #f44336;
+            color: #c62828;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Madacan Client Dashboard</h1>
+        
+        <div class="status-card">
+            <h2>System Status</h2>
+            <p>This is the Madacan Client application. The backend API is running and ready to accept requests.</p>
+            <p><strong>Current Time:</strong> <span id="currentTime"></span></p>
+        </div>
+
+        <div class="api-test">
+            <h2>API Test</h2>
+            <p>Test the API endpoints to verify they're working:</p>
+            
+            <div class="form-group">
+                <button onclick="testStatusAPI()">Test Status API</button>
+            </div>
+            
+            <div class="form-group">
+                <button onclick="testHealthAPI()">Test Health API</button>
+            </div>
+            
+            <div id="apiResult" class="result" style="display: none;"></div>
+        </div>
+
+        <div class="api-test">
+            <h2>Submit Ticket</h2>
+            <form id="ticketForm">
+                <div class="form-group">
+                    <label for="ticketType">Ticket Type:</label>
+                    <select id="ticketType" required>
+                        <option value="">Select type...</option>
+                        <option value="leave_permission">Leave/Permission Request</option>
+                        <option value="contract_end">Contract End Notification</option>
+                        <option value="demerit_points">Demerit Points Report</option>
+                        <option value="absence">Absence Report</option>
+                        <option value="behavior_report">Behavior Report</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label for="employeeName">Employee Name:</label>
+                    <input type="text" id="employeeName" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="employeeId">Employee ID:</label>
+                    <input type="text" id="employeeId" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="reason">Reason/Description:</label>
+                    <textarea id="reason" rows="4" required></textarea>
+                </div>
+                
+                <button type="submit">Submit Ticket</button>
+            </form>
+            
+            <div id="ticketResult" class="result" style="display: none;"></div>
+        </div>
+    </div>
+
+    <script>
+        // Update current time
+        function updateTime() {
+            document.getElementById('currentTime').textContent = new Date().toLocaleString();
+        }
+        updateTime();
+        setInterval(updateTime, 1000);
+
+        // Test Status API
+        async function testStatusAPI() {
+            try {
+                const response = await fetch('/api/status');
+                const data = await response.json();
+                showResult('apiResult', 'Status API Response: ' + JSON.stringify(data), 'success');
+            } catch (error) {
+                showResult('apiResult', 'Error: ' + error.message, 'error');
+            }
+        }
+
+        // Test Health API
+        async function testHealthAPI() {
+            try {
+                const response = await fetch('/health');
+                const data = await response.json();
+                showResult('apiResult', 'Health API Response: ' + JSON.stringify(data), 'success');
+            } catch (error) {
+                showResult('apiResult', 'Error: ' + error.message, 'error');
+            }
+        }
+
+        // Handle ticket form submission
+        document.getElementById('ticketForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const ticketData = {
+                type: document.getElementById('ticketType').value,
+                employeeName: document.getElementById('employeeName').value,
+                employeeId: document.getElementById('employeeId').value,
+                reason: document.getElementById('reason').value
+            };
+
+            try {
+                const response = await fetch('/api/leave-request', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(ticketData)
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    showResult('ticketResult', 'Ticket submitted successfully! ID: ' + data.id, 'success');
+                    document.getElementById('ticketForm').reset();
+                } else {
+                    const error = await response.json();
+                    showResult('ticketResult', 'Error: ' + error.error, 'error');
+                }
+            } catch (error) {
+                showResult('ticketResult', 'Error: ' + error.message, 'error');
+            }
+        });
+
+        // Show result
+        function showResult(elementId, message, type) {
+            const element = document.getElementById(elementId);
+            element.textContent = message;
+            element.className = 'result ' + type;
+            element.style.display = 'block';
+        }
+    </script>
+</body>
+</html>`);
 });
 
 // For Vercel serverless deployment
