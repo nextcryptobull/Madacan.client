@@ -1,6 +1,7 @@
 const express = require('express');
 const axios = require('axios');
 require('dotenv').config();
+const { createClient } = require('@libsql/client');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -10,6 +11,57 @@ app.use(express.json());
 // In-memory storage for demo purposes
 let tickets = [];
 let ticketIdCounter = 1;
+
+// Turso Database Client
+const tursoClient = createClient({
+  url: process.env.TURSO_DATABASE_URL,
+  authToken: process.env.TURSO_AUTH_TOKEN
+});
+
+// Initialize Turso tables
+async function initTursoTables() {
+  try {
+    await tursoClient.execute(`
+      CREATE TABLE IF NOT EXISTS employees (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        email TEXT,
+        department TEXT,
+        position TEXT
+      )
+    `);
+    
+    await tursoClient.execute(`
+      CREATE TABLE IF NOT EXISTS contracts (
+        id TEXT PRIMARY KEY,
+        employee_id TEXT NOT NULL,
+        contract_number TEXT NOT NULL,
+        start_date TEXT,
+        end_date TEXT,
+        status TEXT,
+        FOREIGN KEY (employee_id) REFERENCES employees(id)
+      )
+    `);
+    
+    await tursoClient.execute(`
+      CREATE TABLE IF NOT EXISTS purchase_orders (
+        id TEXT PRIMARY KEY,
+        contract_id TEXT NOT NULL,
+        po_number TEXT NOT NULL,
+        amount REAL,
+        status TEXT,
+        FOREIGN KEY (contract_id) REFERENCES contracts(id)
+      )
+    `);
+    
+    console.log('Turso tables initialized successfully');
+  } catch (error) {
+    console.error('Error initializing Turso tables:', error);
+  }
+}
+
+// Initialize tables on startup
+initTursoTables();
 
 // Basic health check endpoint
 app.get('/health', (req, res) => {
@@ -27,6 +79,113 @@ app.get('/api/status', async (req, res) => {
     });
   } catch (error) {
     res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+// Employee endpoints - Fetch from Turso
+app.get('/api/employees', async (req, res) => {
+  try {
+    const result = await tursoClient.execute('SELECT * FROM employees');
+    res.json({
+      success: true,
+      data: result.rows
+    });
+  } catch (error) {
+    console.error('Error fetching employees:', error);
+    res.status(500).json({ 
+      success: false,
+      error: 'Failed to fetch employees',
+      message: error.message
+    });
+  }
+});
+
+// Contract endpoints - Fetch from Turso
+app.get('/api/contracts', async (req, res) => {
+  try {
+    const result = await tursoClient.execute('SELECT * FROM contracts');
+    res.json({
+      success: true,
+      data: result.rows
+    });
+  } catch (error) {
+    console.error('Error fetching contracts:', error);
+    res.status(500).json({ 
+      success: false,
+      error: 'Failed to fetch contracts',
+      message: error.message
+    });
+  }
+});
+
+// Purchase Order endpoints - Fetch from Turso
+app.get('/api/po', async (req, res) => {
+  try {
+    const result = await tursoClient.execute('SELECT * FROM purchase_orders');
+    res.json({
+      success: true,
+      data: result.rows
+    });
+  } catch (error) {
+    console.error('Error fetching purchase orders:', error);
+    res.status(500).json({ 
+      success: false,
+      error: 'Failed to fetch purchase orders',
+      message: error.message
+    });
+  }
+});
+
+// Get employee with contracts and POs
+app.get('/api/employees/:id/details', async (req, res) => {
+  try {
+    const employeeId = req.params.id;
+    
+    // Get employee
+    const employeeResult = await tursoClient.execute(
+      'SELECT * FROM employees WHERE id = ?',
+      [employeeId]
+    );
+    
+    if (employeeResult.rows.length === 0) {
+      return res.status(404).json({ 
+        success: false,
+        error: 'Employee not found'
+      });
+    }
+    
+    // Get contracts for this employee
+    const contractsResult = await tursoClient.execute(
+      'SELECT * FROM contracts WHERE employee_id = ?',
+      [employeeId]
+    );
+    
+    // Get POs for each contract
+    const contracts = contractsResult.rows.map(contract => {
+      const poResult = tursoClient.execute(
+        'SELECT * FROM purchase_orders WHERE contract_id = ?',
+        [contract.id]
+      );
+      return {
+        ...contract,
+        purchase_orders: poResult.rows
+      };
+    });
+    
+    res.json({
+      success: true,
+      data: {
+        employee: employeeResult.rows[0],
+        contracts: contracts
+      }
+    });
+  } catch (error) {
+    console.error('Error fetching employee details:', error);
+    res.status(500).json({ 
+      success: false,
+      error: 'Failed to fetch employee details',
+      message: error.message
+    });
   }
 });
 
