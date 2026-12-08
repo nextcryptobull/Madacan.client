@@ -250,6 +250,11 @@ app.get('/api/hr/tickets/stats', (req, res) => {
   res.json(stats);
 });
 
+// Serve the frontend for the root path
+app.get('/', (req, res) => {
+  res.sendFile('index.html', { root: 'public' });
+});
+
 // For Vercel serverless deployment
 if (process.env.NODE_ENV === 'production') {
   module.exports = app;
