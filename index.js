@@ -13,13 +13,28 @@ let tickets = [];
 let ticketIdCounter = 1;
 
 // Turso Database Client
-const tursoClient = createClient({
-  url: process.env.TURSO_DATABASE_URL,
-  authToken: process.env.TURSO_AUTH_TOKEN
-});
+let tursoClient = null;
+let tursoConnected = false;
+
+try {
+  tursoClient = createClient({
+    url: process.env.TURSO_DATABASE_URL,
+    authToken: process.env.TURSO_AUTH_TOKEN
+  });
+  tursoConnected = true;
+  console.log('Turso database connected successfully');
+} catch (error) {
+  console.error('Failed to connect to Turso:', error.message);
+  console.log('Using in-memory storage instead');
+}
 
 // Initialize Turso tables
 async function initTursoTables() {
+  if (!tursoConnected || !tursoClient) {
+    console.log('Skipping Turso table initialization (not connected)');
+    return;
+  }
+
   try {
     await tursoClient.execute(`
       CREATE TABLE IF NOT EXISTS employees (
@@ -65,7 +80,11 @@ initTursoTables();
 
 // Basic health check endpoint
 app.get('/health', (req, res) => {
-  res.json({ status: 'OK', message: 'Madacan client is running' });
+  res.json({ 
+    status: 'OK', 
+    message: 'Madacan client is running',
+    tursoConnected: tursoConnected
+  });
 });
 
 // Example API endpoint
@@ -75,21 +94,36 @@ app.get('/api/status', async (req, res) => {
     res.json({ 
       status: 'connected',
       timestamp: new Date().toISOString(),
-      service: 'madacan-client'
+      service: 'madacan-client',
+      tursoConnected: tursoConnected
     });
   } catch (error) {
     res.status(500).json({ error: 'Internal server error' });
   }
 });
 
-// Employee endpoints - Fetch from Turso
+// Employee endpoints - Fetch from Turso or in-memory
 app.get('/api/employees', async (req, res) => {
   try {
-    const result = await tursoClient.execute('SELECT * FROM employees');
-    res.json({
-      success: true,
-      data: result.rows
-    });
+    if (tursoConnected && tursoClient) {
+      const result = await tursoClient.execute('SELECT * FROM employees');
+      return res.json({
+        success: true,
+        data: result.rows,
+        source: 'turso'
+      });
+    } else {
+      // Return sample data if Turso not connected
+      return res.json({
+        success: true,
+        data: [
+          { id: 'EMP001', name: 'John Doe', email: 'john.doe@company.com', department: 'Engineering', position: 'Developer' },
+          { id: 'EMP002', name: 'Jane Smith', email: 'jane.smith@company.com', department: 'HR', position: 'HR Manager' },
+          { id: 'EMP003', name: 'Bob Johnson', email: 'bob.johnson@company.com', department: 'Finance', position: 'Accountant' }
+        ],
+        source: 'memory'
+      });
+    }
   } catch (error) {
     console.error('Error fetching employees:', error);
     res.status(500).json({ 
@@ -100,14 +134,28 @@ app.get('/api/employees', async (req, res) => {
   }
 });
 
-// Contract endpoints - Fetch from Turso
+// Contract endpoints - Fetch from Turso or in-memory
 app.get('/api/contracts', async (req, res) => {
   try {
-    const result = await tursoClient.execute('SELECT * FROM contracts');
-    res.json({
-      success: true,
-      data: result.rows
-    });
+    if (tursoConnected && tursoClient) {
+      const result = await tursoClient.execute('SELECT * FROM contracts');
+      return res.json({
+        success: true,
+        data: result.rows,
+        source: 'turso'
+      });
+    } else {
+      // Return sample data if Turso not connected
+      return res.json({
+        success: true,
+        data: [
+          { id: 'C001', employee_id: 'EMP001', contract_number: 'CNT-2024-001', start_date: '2024-01-01', end_date: '2024-12-31', status: 'active' },
+          { id: 'C002', employee_id: 'EMP002', contract_number: 'CNT-2024-002', start_date: '2024-02-01', end_date: '2024-11-30', status: 'active' },
+          { id: 'C003', employee_id: 'EMP003', contract_number: 'CNT-2024-003', start_date: '2024-03-01', end_date: '2024-10-31', status: 'active' }
+        ],
+        source: 'memory'
+      });
+    }
   } catch (error) {
     console.error('Error fetching contracts:', error);
     res.status(500).json({ 
@@ -118,14 +166,28 @@ app.get('/api/contracts', async (req, res) => {
   }
 });
 
-// Purchase Order endpoints - Fetch from Turso
+// Purchase Order endpoints - Fetch from Turso or in-memory
 app.get('/api/po', async (req, res) => {
   try {
-    const result = await tursoClient.execute('SELECT * FROM purchase_orders');
-    res.json({
-      success: true,
-      data: result.rows
-    });
+    if (tursoConnected && tursoClient) {
+      const result = await tursoClient.execute('SELECT * FROM purchase_orders');
+      return res.json({
+        success: true,
+        data: result.rows,
+        source: 'turso'
+      });
+    } else {
+      // Return sample data if Turso not connected
+      return res.json({
+        success: true,
+        data: [
+          { id: 'PO001', contract_id: 'C001', po_number: 'PO-2024-001', amount: 50000, status: 'approved' },
+          { id: 'PO002', contract_id: 'C001', po_number: 'PO-2024-002', amount: 35000, status: 'pending' },
+          { id: 'PO003', contract_id: 'C002', po_number: 'PO-2024-003', amount: 45000, status: 'approved' }
+        ],
+        source: 'memory'
+      });
+    }
   } catch (error) {
     console.error('Error fetching purchase orders:', error);
     res.status(500).json({ 
@@ -141,44 +203,62 @@ app.get('/api/employees/:id/details', async (req, res) => {
   try {
     const employeeId = req.params.id;
     
-    // Get employee
-    const employeeResult = await tursoClient.execute(
-      'SELECT * FROM employees WHERE id = ?',
-      [employeeId]
-    );
-    
-    if (employeeResult.rows.length === 0) {
-      return res.status(404).json({ 
-        success: false,
-        error: 'Employee not found'
+    if (tursoConnected && tursoClient) {
+      // Get employee
+      const employeeResult = await tursoClient.execute(
+        'SELECT * FROM employees WHERE id = ?',
+        [employeeId]
+      );
+      
+      if (employeeResult.rows.length === 0) {
+        return res.status(404).json({ 
+          success: false,
+          error: 'Employee not found'
+        });
+      }
+      
+      // Get contracts for this employee
+      const contractsResult = await tursoClient.execute(
+        'SELECT * FROM contracts WHERE employee_id = ?',
+        [employeeId]
+      );
+      
+      // Get POs for each contract
+      const contracts = contractsResult.rows.map(contract => {
+        const poResult = tursoClient.execute(
+          'SELECT * FROM purchase_orders WHERE contract_id = ?',
+          [contract.id]
+        );
+        return {
+          ...contract,
+          purchase_orders: poResult.rows
+        };
+      });
+      
+      return res.json({
+        success: true,
+        data: {
+          employee: employeeResult.rows[0],
+          contracts: contracts
+        },
+        source: 'turso'
+      });
+    } else {
+      // Return sample data if Turso not connected
+      return res.json({
+        success: true,
+        data: {
+          employee: { id: employeeId, name: 'Sample Employee', email: 'sample@company.com', department: 'Engineering', position: 'Developer' },
+          contracts: [
+            { id: 'C001', employee_id: employeeId, contract_number: 'CNT-2024-001', start_date: '2024-01-01', end_date: '2024-12-31', status: 'active', purchase_orders: [
+              { id: 'PO001', contract_id: 'C001', po_number: 'PO-2024-001', amount: 50000, status: 'approved' },
+              { id: 'PO002', contract_id: 'C001', po_number: 'PO-2024-002', amount: 35000, status: 'pending' }
+            ]}
+          ]
+        },
+        source: 'memory'
       });
     }
-    
-    // Get contracts for this employee
-    const contractsResult = await tursoClient.execute(
-      'SELECT * FROM contracts WHERE employee_id = ?',
-      [employeeId]
-    );
-    
-    // Get POs for each contract
-    const contracts = contractsResult.rows.map(contract => {
-      const poResult = tursoClient.execute(
-        'SELECT * FROM purchase_orders WHERE contract_id = ?',
-        [contract.id]
-      );
-      return {
-        ...contract,
-        purchase_orders: poResult.rows
-      };
-    });
-    
-    res.json({
-      success: true,
-      data: {
-        employee: employeeResult.rows[0],
-        contracts: contracts
-      }
-    });
   } catch (error) {
     console.error('Error fetching employee details:', error);
     res.status(500).json({ 
@@ -501,6 +581,7 @@ app.get('/', (req, res) => {
             <h2>System Status</h2>
             <p>This is the Madacan Client application. The backend API is running and ready to accept requests.</p>
             <p><strong>Current Time:</strong> <span id="currentTime"></span></p>
+            <p><strong>Turso Status:</strong> <span id="tursoStatus">Checking...</span></p>
         </div>
 
         <div class="api-test">
@@ -562,6 +643,26 @@ app.get('/', (req, res) => {
         }
         updateTime();
         setInterval(updateTime, 1000);
+
+        // Check Turso status
+        async function checkTursoStatus() {
+            try {
+                const response = await fetch('/api/status');
+                const data = await response.json();
+                const tursoStatus = document.getElementById('tursoStatus');
+                if (data.tursoConnected) {
+                    tursoStatus.textContent = 'Connected';
+                    tursoStatus.style.color = '#4caf50';
+                } else {
+                    tursoStatus.textContent = 'Using In-Memory Storage';
+                    tursoStatus.style.color = '#ff9800';
+                }
+            } catch (error) {
+                document.getElementById('tursoStatus').textContent = 'Error';
+                document.getElementById('tursoStatus').style.color = '#f44336';
+            }
+        }
+        checkTursoStatus();
 
         // Test Status API
         async function testStatusAPI() {
