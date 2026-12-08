@@ -4,9 +4,6 @@ require('dotenv').config();
 const app = express();
 app.use(express.json());
 
-// Serve static files from public directory
-app.use(express.static('public'));
-
 // In-memory storage for demo purposes
 let tickets = [];
 let ticketIdCounter = 1;
@@ -280,11 +277,6 @@ app.get('/api/hr/tickets/stats', (req, res) => {
     stats.byType[ticket.type] = (stats.byType[ticket.type] || 0) + 1;
   });
   res.json(stats);
-});
-
-// For any non-API route, serve the index.html (for SPA routing)
-app.get('*', (req, res) => {
-  res.sendFile('index.html', { root: 'public' });
 });
 
 // Export the app for Vercel serverless functions
