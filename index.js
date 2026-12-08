@@ -279,11 +279,6 @@ app.get('/api/hr/tickets/stats', (req, res) => {
   res.json(stats);
 });
 
-// Serve the frontend for non-API routes
-app.get('*', (req, res) => {
-  res.sendFile('index.html', { root: 'public' });
-});
-
 // For local development only
 if (process.env.NODE_ENV !== 'production' && !process.env.VERCEL) {
   const PORT = process.env.PORT || 3000;
