@@ -67,11 +67,6 @@ app.get('/api/status', (req, res) => {
   });
 });
 
-// Root route - serve the main HTML file
-app.get('/', (req, res) => {
-  res.sendFile('public/index.html', { root: __dirname });
-});
-
 // Employees endpoint
 app.get('/api/employees', async (req, res) => {
   try {
