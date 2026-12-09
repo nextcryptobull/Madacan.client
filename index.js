@@ -114,25 +114,25 @@ async function queryAll(sql, params) {
   }
 }
 
-// Employees endpoint
+// Employees endpoint - using correct column names from your schema
 app.get('/api/employees', async (req, res) => {
-  const r = await queryAll('SELECT * FROM employees');
+  const r = await queryAll('SELECT id, matricule, nom, prenoms, poste, categoriePro, salaireBase, salaryCurrency, typeContrat, site, departmentId, leaveBalance, archived FROM employees');
   res.json({ success: true, ...r });
 });
 
-// Contracts endpoint
+// Contracts endpoint - using correct column names
 app.get('/api/contracts', async (req, res) => {
-  const r = await queryAll('SELECT * FROM contracts');
+  const r = await queryAll('SELECT id, contractNumber, contractType, employeeId, startDate, endDate, status FROM contracts');
   res.json({ success: true, ...r });
 });
 
-// Purchase Orders endpoint
+// Purchase Orders endpoint - using correct column names
 app.get('/api/po', async (req, res) => {
-  const r = await queryAll('SELECT * FROM purchase_orders');
+  const r = await queryAll('SELECT id, poNumber, poDate, contractId, amount, status FROM purchase_orders');
   res.json({ success: true, ...r });
 });
 
-// Employee details endpoint
+// Employee details endpoint - using correct column names
 app.get('/api/employees/:id/details', async (req, res) => {
   try {
     const employeeId = req.params.id;
@@ -143,10 +143,10 @@ app.get('/api/employees/:id/details', async (req, res) => {
       if (employeeResult.rows.length === 0) {
         return res.status(404).json({ success: false, error: 'Employee not found' });
       }
-      const contractsResult = await client.execute('SELECT * FROM contracts WHERE employee_id = ?', [employeeId]);
+      const contractsResult = await client.execute('SELECT * FROM contracts WHERE employeeId = ?', [employeeId]);
       const contracts = [];
       for (const contract of contractsResult.rows) {
-        const poResult = await client.execute('SELECT * FROM purchase_orders WHERE contract_id = ?', [contract.id]);
+        const poResult = await client.execute('SELECT * FROM purchase_orders WHERE contractId = ?', [contract.id]);
         contracts.push({ ...contract, purchase_orders: poResult.rows });
       }
       return res.json({ success: true, data: { employee: employeeResult.rows[0], contracts }, source: 'turso' });
