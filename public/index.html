@@ -272,12 +272,33 @@
             box.style.display = 'block';
         }
 
+        // Wrapper that sets Accept: application/json and detects HTML responses
+        // before attempting JSON.parse, so we get a clear error instead of
+        // "Unexpected token '<'".
+        async function fetchJson(url) {
+            const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
+            const contentType = res.headers.get('content-type') || '';
+            if (!contentType.includes('application/json')) {
+                const text = await res.text();
+                const preview = text.substring(0, 300).replace(/\s+/g, ' ');
+                throw new Error(
+                    'Expected JSON from ' + url + ' but got ' + (contentType || 'unknown') +
+                    ' (HTTP ' + res.status + '). Preview: ' + preview
+                );
+            }
+            if (!res.ok) {
+                const body = await res.text();
+                throw new Error('HTTP ' + res.status + ' from ' + url + ': ' + body.substring(0, 200));
+            }
+            return res.json();
+        }
+
         async function fetchAll() {
             try {
                 const [empRes, conRes, poRes] = await Promise.all([
-                    fetch('/api/employees').then(r => r.json()),
-                    fetch('/api/contracts').then(r => r.json()),
-                    fetch('/api/po').then(r => r.json())
+                    fetchJson('/api/employees'),
+                    fetchJson('/api/contracts'),
+                    fetchJson('/api/po')
                 ]);
 
                 allEmployees = (empRes.data || []).map(e => {
@@ -310,8 +331,8 @@
                 populateFilters();
                 renderEmployeeList(allEmployees);
             } catch (error) {
-                document.getElementById('employeeList').innerHTML = '<div class="detail-empty"><p>Error loading data: ' + error.message + '</p></div>';
-                showDebug('Fetch error: ' + error.message + '\n' + error.stack);
+                document.getElementById('employeeList').innerHTML = '<div class="detail-empty"><p>Error loading data: ' + escapeHtml(error.message) + '</p></div>';
+                showDebug('Fetch error: ' + error.message + '\n' + (error.stack || ''));
             }
         }
 
@@ -428,13 +449,9 @@
                             '<div class="info-item"><div class="label">Full Name</div><div class="value">' + escapeHtml(employee.nom || '') + ' ' + escapeHtml(employee.prenoms || '') + '</div></div>' +
                             '<div class="info-item"><div class="label">Position</div><div class="value">' + escapeHtml(employee.poste || '') + '</div></div>' +
                             '<div class="info-item"><div class="label">Category</div><div class="value">' + escapeHtml(employee.categoriePro || '') + '</div></div>' +
-                            '<div class="info-item"><div class="label">Site</div><div class="value">' + escapeHtml(employee.site || '') + '</div></div>' +
-                            '<div class="info-item"><div class="label">Nationality</div><div class="value">' + escapeHtml(employee.nationalite || '') + '</div></div>' +
-                            '<div class="info-item"><div class="label">Salary</div><div class="value">' + (employee.salaireBase || 0).toLocaleString() + ' ' + escapeHtml(employee.salaryCurrency || 'USD') + '</div></div>' +
-                            '<div class="info-item"><div class="label">Type Contract</div><div class="value">' + escapeHtml(employee.typeContrat || '') + '</div></div>' +
-                            '<div class="info-item"><div class="label">Status</div><div class="value">' + (employee.archived ? 'Archived' : 'Active') + '</div></div>' +
                             '<div class="info-item"><div class="label">Leave Balance</div><div class="value">' + (employee.leaveBalance || 0) + ' days</div></div>' +
-                            '<div class="info-item"><div class="label">Department ID</div><div class="value">' + escapeHtml(employee.departmentId || '') + '</div></div>' +
+                            '<div class="info-item"><div class="label">Status</div><div class="value">' + (employee.archived ? 'Archived' : 'Active') + '</div></div>' +
+                            '<div class="info-item"><div class="label">Salary Base</div><div class="value">' + escapeHtml(employee.salaireBase || '') + ' ' + escapeHtml(employee.salaryCurrency || '') + '</div></div>' +
                         '</div>' +
                     '</div>' +
                     '<div class="detail-section">' +
@@ -448,22 +465,16 @@
                 '</div>';
         }
 
-        function escapeHtml(str) {
-            if (str === null || str === undefined) return '';
-            return String(str).replace(/[&<>"']/g, function(m) {
-                return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m];
-            });
+        function escapeHtml(text) {
+            if (text === null || text === undefined) return '';
+            const div = document.createElement('div');
+            div.textContent = String(text);
+            return div.innerHTML;
         }
 
-        document.getElementById('poSelect').addEventListener('change', function() {
-            renderEmployeeList(getFilteredEmployees());
-        });
-        document.getElementById('contractSelect').addEventListener('change', function() {
-            renderEmployeeList(getFilteredEmployees());
-        });
-        document.getElementById('employeeSelect').addEventListener('change', function() {
-            renderEmployeeList(getFilteredEmployees());
-        });
+        document.getElementById('poSelect').addEventListener('change', () => renderEmployeeList(getFilteredEmployees()));
+        document.getElementById('contractSelect').addEventListener('change', () => renderEmployeeList(getFilteredEmployees()));
+        document.getElementById('employeeSelect').addEventListener('change', () => renderEmployeeList(getFilteredEmployees()));
 
         fetchAll();
     </script>
