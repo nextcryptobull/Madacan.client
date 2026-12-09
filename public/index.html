@@ -99,6 +99,7 @@
         .badge-leave { background: #e8f5e9; color: #2e7d32; }
         .badge-status-active { background: #e3f2fd; color: #1565c0; }
         .badge-status-inactive { background: #ffebee; color: #c62828; }
+        .badge-status-archived { background: #f5f5f5; color: #757575; }
         .detail-panel {
             background: white;
             border-radius: 12px;
@@ -288,7 +289,7 @@
             contractSelect.innerHTML = '<option value="">All Contracts</option>' +
                 allContracts.map(c => '<option value="' + c.contract_number + '">' + c.contract_number + '</option>').join('');
             employeeSelect.innerHTML = '<option value="">All Employees</option>' +
-                allEmployees.map(e => '<option value="' + e.id + '">' + e.name + '</option>').join('');
+                allEmployees.map(e => '<option value="' + e.id + '">' + (e.matricule || e.id) + ' - ' + (e.nom || '') + ' ' + (e.prenoms || '') + '</option>').join('');
         }
 
         function getFilteredEmployees() {
@@ -320,15 +321,14 @@
             }
             list.innerHTML = employees.map(e => {
                 const isSelected = e.id === selectedEmployeeId ? ' selected' : '';
-                const statusClass = e.status === 'active' ? 'badge-status-active' : 'badge-status-inactive';
-                const statusText = e.status || 'active';
+                const statusClass = e.archived ? 'badge-status-archived' : 'badge-status-active';
+                const statusText = e.archived ? 'Archived' : 'Active';
                 return '<div class="employee-item' + isSelected + '" onclick="selectEmployee(\'' + e.id + '\')">' +
-                    '<div class="name">' + escapeHtml(e.name) + '</div>' +
-                    '<div class="meta">' + escapeHtml(e.position || '') + ' &middot; ' + escapeHtml(e.department || '') + '</div>' +
+                    '<div class="name">' + escapeHtml(e.nom || '') + ' ' + escapeHtml(e.prenoms || '') + '</div>' +
+                    '<div class="meta">' + escapeHtml(e.matricule || '') + ' &middot; ' + escapeHtml(e.poste || '') + ' &middot; ' + escapeHtml(e.categoriePro || '') + '</div>' +
                     '<div class="badges">' +
                         '<span class="badge ' + statusClass + '">' + statusText + '</span>' +
-                        '<span class="badge badge-complaints">' + (e.complaints || 0) + ' complaint' + (e.complaints === 1 ? '' : 's') + '</span>' +
-                        '<span class="badge badge-leave">' + (e.leave_balance || 0) + ' days leave</span>' +
+                        '<span class="badge badge-leave">' + (e.leaveBalance || 0) + ' days leave</span>' +
                     '</div>' +
                 '</div>';
             }).join('');
@@ -371,19 +371,25 @@
             document.getElementById('detailContent').className = '';
             document.getElementById('detailContent').innerHTML =
                 '<div class="detail-header">' +
-                    '<h2>' + escapeHtml(employee.name) + '</h2>' +
-                    '<div class="sub">' + escapeHtml(employee.position || '') + ' &middot; ' + escapeHtml(employee.department || '') + '</div>' +
+                    '<h2>' + escapeHtml(employee.nom || '') + ' ' + escapeHtml(employee.prenoms || '') + '</h2>' +
+                    '<div class="sub">' + escapeHtml(employee.matricule || '') + ' &middot; ' + escapeHtml(employee.poste || '') + ' &middot; ' + escapeHtml(employee.categoriePro || '') + '</div>' +
                 '</div>' +
                 '<div class="detail-body">' +
                     '<div class="detail-section">' +
                         '<h3>Employee Information</h3>' +
                         '<div class="info-grid">' +
                             '<div class="info-item"><div class="label">Employee ID</div><div class="value">' + escapeHtml(employee.id || '') + '</div></div>' +
-                            '<div class="info-item"><div class="label">Email</div><div class="value">' + escapeHtml(employee.email || '') + '</div></div>' +
-                            '<div class="info-item"><div class="label">Status</div><div class="value">' + escapeHtml(employee.status || 'active') + '</div></div>' +
-                            '<div class="info-item"><div class="label">Leave Balance</div><div class="value">' + (employee.leave_balance || 0) + ' days</div></div>' +
-                            '<div class="info-item"><div class="label">Complaints</div><div class="value">' + (employee.complaints || 0) + '</div></div>' +
-                            '<div class="info-item"><div class="label">Department</div><div class="value">' + escapeHtml(employee.department || '') + '</div></div>' +
+                            '<div class="info-item"><div class="label">Matricule</div><div class="value">' + escapeHtml(employee.matricule || '') + '</div></div>' +
+                            '<div class="info-item"><div class="label">Full Name</div><div class="value">' + escapeHtml(employee.nom || '') + ' ' + escapeHtml(employee.prenoms || '') + '</div></div>' +
+                            '<div class="info-item"><div class="label">Position</div><div class="value">' + escapeHtml(employee.poste || '') + '</div></div>' +
+                            '<div class="info-item"><div class="label">Category</div><div class="value">' + escapeHtml(employee.categoriePro || '') + '</div></div>' +
+                            '<div class="info-item"><div class="label">Site</div><div class="value">' + escapeHtml(employee.site || '') + '</div></div>' +
+                            '<div class="info-item"><div class="label">Nationality</div><div class="value">' + escapeHtml(employee.nationalite || '') + '</div></div>' +
+                            '<div class="info-item"><div class="label">Salary</div><div class="value">' + (employee.salaireBase || 0).toLocaleString() + ' ' + escapeHtml(employee.salaryCurrency || 'USD') + '</div></div>' +
+                            '<div class="info-item"><div class="label">Type Contract</div><div class="value">' + escapeHtml(employee.typeContrat || '') + '</div></div>' +
+                            '<div class="info-item"><div class="label">Status</div><div class="value">' + (employee.archived ? 'Archived' : 'Active') + '</div></div>' +
+                            '<div class="info-item"><div class="label">Leave Balance</div><div class="value">' + (employee.leaveBalance || 0) + ' days</div></div>' +
+                            '<div class="info-item"><div class="label">Department ID</div><div class="value">' + escapeHtml(employee.departmentId || '') + '</div></div>' +
                         '</div>' +
                     '</div>' +
                     '<div class="detail-section">' +
