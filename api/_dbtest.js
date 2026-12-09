@@ -1,7 +1,6 @@
-const express = require('express');
-const app = express();
+import { createClient } from '@libsql/client/web';
 
-app.get('/api/_dbtest', (req, res) => {
+export default async function handler(req, res) {
   const out = {
     hasUrl: !!process.env.TURSO_DATABASE_URL,
     hasToken: !!process.env.TURSO_AUTH_TOKEN,
@@ -11,8 +10,6 @@ app.get('/api/_dbtest', (req, res) => {
   };
   
   try {
-    // Test if we can import and connect
-    const { createClient } = require('@libsql/client/web');
     out.importOk = true;
     
     const client = createClient({
@@ -20,7 +17,7 @@ app.get('/api/_dbtest', (req, res) => {
       authToken: process.env.TURSO_AUTH_TOKEN,
     });
     
-    const r = client.execute('SELECT name FROM sqlite_master WHERE type=\'table\'');
+    const r = await client.execute('SELECT name FROM sqlite_master WHERE type=\'table\'');
     out.connectOk = true;
     out.tables = r.rows.map(row => row.name);
   } catch (e) {
@@ -29,6 +26,4 @@ app.get('/api/_dbtest', (req, res) => {
   }
   
   res.status(200).json(out);
-});
-
-module.exports = app;
+}
