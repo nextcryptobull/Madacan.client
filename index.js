@@ -32,80 +32,6 @@ function getTursoClient() {
   }
 }
 
-// Auto-create the tables the app expects, if they don't exist yet.
-// This makes the app work out-of-the-box once Turso credentials are set.
-async function initDatabase() {
-  if (tablesInitialized) return true;
-  const client = getTursoClient();
-  if (!client) return false;
-  try {
-    await client.execute(`
-      CREATE TABLE IF NOT EXISTS employees (
-        id TEXT PRIMARY KEY,
-        name TEXT,
-        email TEXT,
-        department TEXT,
-        position TEXT,
-        status TEXT,
-        complaints INTEGER DEFAULT 0,
-        leave_balance INTEGER DEFAULT 0,
-        resolution_history TEXT
-      )
-    `);
-    await client.execute(`
-      CREATE TABLE IF NOT EXISTS contracts (
-        id TEXT PRIMARY KEY,
-        employee_id TEXT,
-        contract_number TEXT,
-        start_date TEXT,
-        end_date TEXT,
-        status TEXT
-      )
-    `);
-    await client.execute(`
-      CREATE TABLE IF NOT EXISTS purchase_orders (
-        id TEXT PRIMARY KEY,
-        contract_id TEXT,
-        po_number TEXT,
-        amount REAL,
-        status TEXT
-      )
-    `);
-    tablesInitialized = true;
-    return true;
-  } catch (err) {
-    tursoInitError = 'Table init failed: ' + err.message;
-    console.error(tursoInitError);
-    return false;
-  }
-}
-
-// Sample data used when Turso is not configured
-const SAMPLE_EMPLOYEES = [
-  { id: 'EMP001', name: 'John Doe', email: 'john.doe@company.com', department: 'Engineering', position: 'Developer', status: 'active', complaints: 2, leave_balance: 15, resolution_history: [{ date: '2024-01-15', action: 'Resolved complaint', status: 'closed' }, { date: '2024-03-20', action: 'Leave approved', status: 'closed' }] },
-  { id: 'EMP002', name: 'Jane Smith', email: 'jane.smith@company.com', department: 'HR', position: 'HR Manager', status: 'active', complaints: 0, leave_balance: 20, resolution_history: [{ date: '2024-02-10', action: 'Performance review completed', status: 'closed' }] },
-  { id: 'EMP003', name: 'Bob Johnson', email: 'bob.johnson@company.com', department: 'Finance', position: 'Accountant', status: 'active', complaints: 1, leave_balance: 18, resolution_history: [{ date: '2024-04-05', action: 'Warning issued', status: 'closed' }] },
-  { id: 'EMP004', name: 'Alice Brown', email: 'alice.brown@company.com', department: 'Engineering', position: 'QA Engineer', status: 'active', complaints: 0, leave_balance: 22, resolution_history: [] },
-  { id: 'EMP005', name: 'Charlie Wilson', email: 'charlie.wilson@company.com', department: 'Operations', position: 'Operations Lead', status: 'active', complaints: 3, leave_balance: 10, resolution_history: [{ date: '2024-05-01', action: 'Complaint under review', status: 'open' }] }
-];
-
-const SAMPLE_CONTRACTS = [
-  { id: 'C001', employee_id: 'EMP001', contract_number: 'CNT-2024-001', start_date: '2024-01-01', end_date: '2024-12-31', status: 'active' },
-  { id: 'C002', employee_id: 'EMP002', contract_number: 'CNT-2024-002', start_date: '2024-02-01', end_date: '2024-11-30', status: 'active' },
-  { id: 'C003', employee_id: 'EMP003', contract_number: 'CNT-2024-003', start_date: '2024-03-01', end_date: '2024-10-31', status: 'active' },
-  { id: 'C004', employee_id: 'EMP004', contract_number: 'CNT-2024-004', start_date: '2024-01-15', end_date: '2025-01-14', status: 'active' },
-  { id: 'C005', employee_id: 'EMP005', contract_number: 'CNT-2024-005', start_date: '2024-04-01', end_date: '2024-09-30', status: 'active' }
-];
-
-const SAMPLE_POS = [
-  { id: 'PO001', contract_id: 'C001', po_number: 'PO-2024-001', amount: 50000, status: 'approved' },
-  { id: 'PO002', contract_id: 'C001', po_number: 'PO-2024-002', amount: 35000, status: 'pending' },
-  { id: 'PO003', contract_id: 'C002', po_number: 'PO-2024-003', amount: 45000, status: 'approved' },
-  { id: 'PO004', contract_id: 'C003', po_number: 'PO-2024-004', amount: 38000, status: 'approved' },
-  { id: 'PO005', contract_id: 'C004', po_number: 'PO-2024-005', amount: 42000, status: 'pending' },
-  { id: 'PO006', contract_id: 'C005', po_number: 'PO-2024-006', amount: 55000, status: 'approved' }
-];
-
 // Health check
 app.get('/health', (req, res) => {
   res.json({ status: 'OK', message: 'Madacan client is running', tursoConnected: !!getTursoClient() });
@@ -140,8 +66,7 @@ app.get('/api/db-status', async (req, res) => {
   }
   report.clientInitialized = true;
   try {
-    await initDatabase();
-    report.tablesInitialized = tablesInitialized;
+    // Check if tables exist by trying to query them
     for (const t of ['employees', 'contracts', 'purchase_orders']) {
       try {
         const r = await client.execute('SELECT COUNT(*) AS n FROM ' + t);
@@ -162,14 +87,13 @@ app.get('/api/employees', async (req, res) => {
   try {
     const client = getTursoClient();
     if (client) {
-      await initDatabase();
       const result = await client.execute('SELECT * FROM employees');
       return res.json({ success: true, data: result.rows, source: 'turso' });
     }
-    return res.json({ success: true, data: SAMPLE_EMPLOYEES, source: 'memory', warning: tursoInitError });
+    return res.json({ success: true, data: [], source: 'memory', warning: tursoInitError });
   } catch (error) {
     console.error('Error fetching employees:', error);
-    return res.json({ success: true, data: SAMPLE_EMPLOYEES, source: 'memory', warning: error.message });
+    return res.json({ success: true, data: [], source: 'memory', warning: error.message });
   }
 });
 
@@ -178,14 +102,13 @@ app.get('/api/contracts', async (req, res) => {
   try {
     const client = getTursoClient();
     if (client) {
-      await initDatabase();
       const result = await client.execute('SELECT * FROM contracts');
       return res.json({ success: true, data: result.rows, source: 'turso' });
     }
-    return res.json({ success: true, data: SAMPLE_CONTRACTS, source: 'memory', warning: tursoInitError });
+    return res.json({ success: true, data: [], source: 'memory', warning: tursoInitError });
   } catch (error) {
     console.error('Error fetching contracts:', error);
-    return res.json({ success: true, data: SAMPLE_CONTRACTS, source: 'memory', warning: error.message });
+    return res.json({ success: true, data: [], source: 'memory', warning: error.message });
   }
 });
 
@@ -194,14 +117,13 @@ app.get('/api/po', async (req, res) => {
   try {
     const client = getTursoClient();
     if (client) {
-      await initDatabase();
       const result = await client.execute('SELECT * FROM purchase_orders');
       return res.json({ success: true, data: result.rows, source: 'turso' });
     }
-    return res.json({ success: true, data: SAMPLE_POS, source: 'memory', warning: tursoInitError });
+    return res.json({ success: true, data: [], source: 'memory', warning: tursoInitError });
   } catch (error) {
     console.error('Error fetching POs:', error);
-    return res.json({ success: true, data: SAMPLE_POS, source: 'memory', warning: error.message });
+    return res.json({ success: true, data: [], source: 'memory', warning: error.message });
   }
 });
 
@@ -212,7 +134,6 @@ app.get('/api/employees/:id/details', async (req, res) => {
     const client = getTursoClient();
 
     if (client) {
-      await initDatabase();
       const employeeResult = await client.execute('SELECT * FROM employees WHERE id = ?', [employeeId]);
       if (employeeResult.rows.length === 0) {
         return res.status(404).json({ success: false, error: 'Employee not found' });
@@ -226,18 +147,7 @@ app.get('/api/employees/:id/details', async (req, res) => {
       return res.json({ success: true, data: { employee: employeeResult.rows[0], contracts }, source: 'turso' });
     }
 
-    // Sample data fallback
-    const employee = SAMPLE_EMPLOYEES.find(e => e.id === employeeId);
-    if (!employee) {
-      return res.status(404).json({ success: false, error: 'Employee not found' });
-    }
-    const contracts = SAMPLE_CONTRACTS
-      .filter(c => c.employee_id === employeeId)
-      .map(contract => ({
-        ...contract,
-        purchase_orders: SAMPLE_POS.filter(po => po.contract_id === contract.id)
-      }));
-    return res.json({ success: true, data: { employee, contracts }, source: 'memory' });
+    return res.status(404).json({ success: false, error: 'Database not connected' });
   } catch (error) {
     console.error('Error fetching employee details:', error);
     return res.status(500).json({ success: false, error: 'Failed to fetch employee details', message: error.message });
