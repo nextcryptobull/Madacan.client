@@ -11,7 +11,6 @@ let ticketIdCounter = 1;
 // Turso Database Client - lazily initialized
 let tursoClient = null;
 let tursoInitError = null;
-let tablesInitialized = false;
 
 function getTursoClient() {
   if (tursoClient) return tursoClient;
@@ -47,7 +46,8 @@ app.get('/api/status', (req, res) => {
   });
 });
 
-// Database diagnostic endpoint - tells you EXACTLY why Turso is/isn't working.
+// Database diagnostic endpoint - introspects the ACTUAL schema of your Turso DB.
+// Visit /api/db-status to see every table, its columns, and row counts.
 app.get('/api/db-status', async (req, res) => {
   const url = process.env.TURSO_DATABASE_URL;
   const token = process.env.TURSO_AUTH_TOKEN;
@@ -55,8 +55,8 @@ app.get('/api/db-status', async (req, res) => {
     envVarsPresent: { TURSO_DATABASE_URL: !!url, TURSO_AUTH_TOKEN: !!token },
     tursoUrl: url ? url.replace(/libsql:\/\/([^.]+).*/, 'libsql://$1.*') : null,
     clientInitialized: false,
-    tablesInitialized: false,
-    tables: {},
+    allTables: [],
+    tableDetails: {},
     errors: []
   };
   const client = getTursoClient();
@@ -66,65 +66,70 @@ app.get('/api/db-status', async (req, res) => {
   }
   report.clientInitialized = true;
   try {
-    // Check if tables exist by trying to query them
-    for (const t of ['employees', 'contracts', 'purchase_orders']) {
+    // List ALL tables in the database (SQLite/libsql compatible)
+    const tablesResult = await client.execute(
+      "SELECT name, sql FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%'"
+    );
+    report.allTables = tablesResult.rows.map(r => ({ name: r.name, createSql: r.sql }));
+
+    // For each table, get its columns and row count
+    for (const row of tablesResult.rows) {
+      const tableName = row.name;
       try {
-        const r = await client.execute('SELECT COUNT(*) AS n FROM ' + t);
-        report.tables[t] = { exists: true, count: r.rows[0].n };
+        const colsResult = await client.execute('PRAGMA table_info("' + tableName + '")');
+        const countResult = await client.execute('SELECT COUNT(*) AS n FROM "' + tableName + '"');
+        // Also grab a sample row so we can see real values
+        let sample = null;
+        try {
+          const sampleResult = await client.execute('SELECT * FROM "' + tableName + '" LIMIT 1');
+          sample = sampleResult.rows[0] || null;
+        } catch (e) { /* ignore sample errors */ }
+        report.tableDetails[tableName] = {
+          columns: colsResult.rows.map(c => ({ name: c.name, type: c.type })),
+          rowCount: countResult.rows[0].n,
+          sampleRow: sample
+        };
       } catch (e) {
-        report.tables[t] = { exists: false, error: e.message };
-        report.errors.push(t + ': ' + e.message);
+        report.tableDetails[tableName] = { error: e.message };
       }
     }
   } catch (e) {
-    report.errors.push(e.message);
+    report.errors.push('Schema introspection failed: ' + e.message);
   }
   res.json(report);
 });
 
+// Generic helper: run a query and return rows, or a clear error
+async function queryAll(sql, params) {
+  const client = getTursoClient();
+  if (!client) {
+    return { data: [], source: 'memory', warning: tursoInitError };
+  }
+  try {
+    const result = await client.execute({ sql, args: params || [] });
+    return { data: result.rows, source: 'turso', warning: null };
+  } catch (error) {
+    console.error('Query failed:', sql, error.message);
+    return { data: [], source: 'memory', warning: error.message };
+  }
+}
+
 // Employees endpoint
 app.get('/api/employees', async (req, res) => {
-  try {
-    const client = getTursoClient();
-    if (client) {
-      const result = await client.execute('SELECT * FROM employees');
-      return res.json({ success: true, data: result.rows, source: 'turso' });
-    }
-    return res.json({ success: true, data: [], source: 'memory', warning: tursoInitError });
-  } catch (error) {
-    console.error('Error fetching employees:', error);
-    return res.json({ success: true, data: [], source: 'memory', warning: error.message });
-  }
+  const r = await queryAll('SELECT * FROM employees');
+  res.json({ success: true, ...r });
 });
 
 // Contracts endpoint
 app.get('/api/contracts', async (req, res) => {
-  try {
-    const client = getTursoClient();
-    if (client) {
-      const result = await client.execute('SELECT * FROM contracts');
-      return res.json({ success: true, data: result.rows, source: 'turso' });
-    }
-    return res.json({ success: true, data: [], source: 'memory', warning: tursoInitError });
-  } catch (error) {
-    console.error('Error fetching contracts:', error);
-    return res.json({ success: true, data: [], source: 'memory', warning: error.message });
-  }
+  const r = await queryAll('SELECT * FROM contracts');
+  res.json({ success: true, ...r });
 });
 
 // Purchase Orders endpoint
 app.get('/api/po', async (req, res) => {
-  try {
-    const client = getTursoClient();
-    if (client) {
-      const result = await client.execute('SELECT * FROM purchase_orders');
-      return res.json({ success: true, data: result.rows, source: 'turso' });
-    }
-    return res.json({ success: true, data: [], source: 'memory', warning: tursoInitError });
-  } catch (error) {
-    console.error('Error fetching POs:', error);
-    return res.json({ success: true, data: [], source: 'memory', warning: error.message });
-  }
+  const r = await queryAll('SELECT * FROM purchase_orders');
+  res.json({ success: true, ...r });
 });
 
 // Employee details endpoint
@@ -283,15 +288,11 @@ app.get('/api/hr/tickets/stats', (req, res) => {
   res.json(stats);
 });
 
-// Catch-all route for non-API requests - this should not be needed as Vercel serves public/index.html
-// But adding it as a fallback in case there are routing issues
+// Catch-all route for non-API requests
 app.get('*', (req, res) => {
-  // For Vercel, this should never be called for static files since they're served by the CDN
-  // Only for API routes that don't match above
   if (req.path.startsWith('/api/')) {
     return res.status(404).json({ error: 'API endpoint not found' });
   }
-  // For non-API routes, let Vercel handle static file serving
   res.status(404).json({ error: 'Page not found' });
 });
 
