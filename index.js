@@ -10,19 +10,73 @@ let ticketIdCounter = 1;
 
 // Turso Database Client - lazily initialized
 let tursoClient = null;
+let tursoInitError = null;
+let tablesInitialized = false;
 
 function getTursoClient() {
   if (tursoClient) return tursoClient;
   const url = process.env.TURSO_DATABASE_URL;
   const authToken = process.env.TURSO_AUTH_TOKEN;
-  if (!url || !authToken) return null;
+  if (!url || !authToken) {
+    tursoInitError = 'Missing TURSO_DATABASE_URL or TURSO_AUTH_TOKEN env var';
+    return null;
+  }
   try {
     const { createClient } = require('@libsql/client');
     tursoClient = createClient({ url, authToken });
     return tursoClient;
   } catch (err) {
-    console.error('Turso client init failed:', err.message);
+    tursoInitError = 'Turso client init failed: ' + err.message;
+    console.error(tursoInitError);
     return null;
+  }
+}
+
+// Auto-create the tables the app expects, if they don't exist yet.
+// This makes the app work out-of-the-box once Turso credentials are set.
+async function initDatabase() {
+  if (tablesInitialized) return true;
+  const client = getTursoClient();
+  if (!client) return false;
+  try {
+    await client.execute(`
+      CREATE TABLE IF NOT EXISTS employees (
+        id TEXT PRIMARY KEY,
+        name TEXT,
+        email TEXT,
+        department TEXT,
+        position TEXT,
+        status TEXT,
+        complaints INTEGER DEFAULT 0,
+        leave_balance INTEGER DEFAULT 0,
+        resolution_history TEXT
+      )
+    `);
+    await client.execute(`
+      CREATE TABLE IF NOT EXISTS contracts (
+        id TEXT PRIMARY KEY,
+        employee_id TEXT,
+        contract_number TEXT,
+        start_date TEXT,
+        end_date TEXT,
+        status TEXT
+      )
+    `);
+    await client.execute(`
+      CREATE TABLE IF NOT EXISTS purchase_orders (
+        id TEXT PRIMARY KEY,
+        contract_id TEXT,
+        po_number TEXT,
+        amount REAL,
+        status TEXT
+      )
+    `);
+    tablesInitialized = true;
+    return true;
+  } catch (err) {
+    tursoInitError = 'Table init failed: ' + err.message;
+    console.error(tursoInitError);
+    return false;
   }
 }
 
@@ -67,15 +121,52 @@ app.get('/api/status', (req, res) => {
   });
 });
 
+// Database diagnostic endpoint - tells you EXACTLY why Turso is/isn't working.
+app.get('/api/db-status', async (req, res) => {
+  const url = process.env.TURSO_DATABASE_URL;
+  const token = process.env.TURSO_AUTH_TOKEN;
+  const report = {
+    envVarsPresent: { TURSO_DATABASE_URL: !!url, TURSO_AUTH_TOKEN: !!token },
+    tursoUrl: url ? url.replace(/libsql:\/\/([^.]+).*/, 'libsql://$1.*') : null,
+    clientInitialized: false,
+    tablesInitialized: false,
+    tables: {},
+    errors: []
+  };
+  const client = getTursoClient();
+  if (tursoInitError) report.errors.push(tursoInitError);
+  if (!client) {
+    return res.json(report);
+  }
+  report.clientInitialized = true;
+  try {
+    await initDatabase();
+    report.tablesInitialized = tablesInitialized;
+    for (const t of ['employees', 'contracts', 'purchase_orders']) {
+      try {
+        const r = await client.execute('SELECT COUNT(*) AS n FROM ' + t);
+        report.tables[t] = { exists: true, count: r.rows[0].n };
+      } catch (e) {
+        report.tables[t] = { exists: false, error: e.message };
+        report.errors.push(t + ': ' + e.message);
+      }
+    }
+  } catch (e) {
+    report.errors.push(e.message);
+  }
+  res.json(report);
+});
+
 // Employees endpoint
 app.get('/api/employees', async (req, res) => {
   try {
     const client = getTursoClient();
     if (client) {
+      await initDatabase();
       const result = await client.execute('SELECT * FROM employees');
       return res.json({ success: true, data: result.rows, source: 'turso' });
     }
-    return res.json({ success: true, data: SAMPLE_EMPLOYEES, source: 'memory' });
+    return res.json({ success: true, data: SAMPLE_EMPLOYEES, source: 'memory', warning: tursoInitError });
   } catch (error) {
     console.error('Error fetching employees:', error);
     return res.json({ success: true, data: SAMPLE_EMPLOYEES, source: 'memory', warning: error.message });
@@ -87,10 +178,11 @@ app.get('/api/contracts', async (req, res) => {
   try {
     const client = getTursoClient();
     if (client) {
+      await initDatabase();
       const result = await client.execute('SELECT * FROM contracts');
       return res.json({ success: true, data: result.rows, source: 'turso' });
     }
-    return res.json({ success: true, data: SAMPLE_CONTRACTS, source: 'memory' });
+    return res.json({ success: true, data: SAMPLE_CONTRACTS, source: 'memory', warning: tursoInitError });
   } catch (error) {
     console.error('Error fetching contracts:', error);
     return res.json({ success: true, data: SAMPLE_CONTRACTS, source: 'memory', warning: error.message });
@@ -102,10 +194,11 @@ app.get('/api/po', async (req, res) => {
   try {
     const client = getTursoClient();
     if (client) {
+      await initDatabase();
       const result = await client.execute('SELECT * FROM purchase_orders');
       return res.json({ success: true, data: result.rows, source: 'turso' });
     }
-    return res.json({ success: true, data: SAMPLE_POS, source: 'memory' });
+    return res.json({ success: true, data: SAMPLE_POS, source: 'memory', warning: tursoInitError });
   } catch (error) {
     console.error('Error fetching POs:', error);
     return res.json({ success: true, data: SAMPLE_POS, source: 'memory', warning: error.message });
@@ -119,6 +212,7 @@ app.get('/api/employees/:id/details', async (req, res) => {
     const client = getTursoClient();
 
     if (client) {
+      await initDatabase();
       const employeeResult = await client.execute('SELECT * FROM employees WHERE id = ?', [employeeId]);
       if (employeeResult.rows.length === 0) {
         return res.status(404).json({ success: false, error: 'Employee not found' });
