@@ -5,5 +5,8 @@
       "src": "/api/(.*)",
       "dest": "/index.js"
     }
+  ],
+  "rewrites": [
+    { "source": "/((?!api/).*)", "destination": "/index.html" }
   ]
 }
