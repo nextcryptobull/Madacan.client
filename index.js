@@ -116,19 +116,25 @@ async function queryAll(sql, params) {
 
 // Employees endpoint - using correct column names from your schema
 app.get('/api/employees', async (req, res) => {
+  console.log('API /api/employees called');
   const r = await queryAll('SELECT id, matricule, nom, prenoms, poste, categoriePro, salaireBase, salaryCurrency, typeContrat, site, departmentId, leaveBalance, archived FROM employees');
+  console.log('Employees query result:', r);
   res.json({ success: true, ...r });
 });
 
 // Contracts endpoint - using correct column names
 app.get('/api/contracts', async (req, res) => {
+  console.log('API /api/contracts called');
   const r = await queryAll('SELECT id, contractNumber, contractType, employeeId, startDate, endDate, status FROM contracts');
+  console.log('Contracts query result:', r);
   res.json({ success: true, ...r });
 });
 
 // Purchase Orders endpoint - using correct column names and path
 app.get('/api/po', async (req, res) => {
+  console.log('API /api/po called');
   const r = await queryAll('SELECT id, poNumber, poDate, contractId, amount, status FROM purchase_orders');
+  console.log('PO query result:', r);
   res.json({ success: true, ...r });
 });
 
