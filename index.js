@@ -302,5 +302,11 @@ app.get('*', (req, res) => {
   res.status(404).json({ error: 'Page not found' });
 });
 
+// Error handling middleware
+app.use((err, req, res, next) => {
+  console.error('Server error:', err);
+  res.status(500).json({ error: 'Internal server error' });
+});
+
 // Export the app for Vercel serverless functions
 module.exports = app;
