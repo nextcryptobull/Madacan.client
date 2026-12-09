@@ -2,11 +2,16 @@ const express = require('express');
 const app = express();
 
 app.get('/api/po', (req, res) => {
-  res.json({
-    success: true,
-    data: ['PO-001', 'PO-002', 'PO-003'],
-    message: 'PO numbers retrieved successfully'
-  });
+  try {
+    // TODO: Implement actual database connection
+    // const poNumbers = await database.query('SELECT * FROM purchase_orders');
+    // res.json({ data: poNumbers });
+    
+    throw new Error('DATABASE NOT IMPLEMENTED: Connect to real database');
+  } catch (error) {
+    console.error('DATABASE FAILURE:', error);
+    throw error; // Let Vercel return a 500 so the error is visible
+  }
 });
 
 module.exports = app;
