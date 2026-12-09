@@ -294,18 +294,18 @@ app.get('/api/hr/tickets/stats', (req, res) => {
   res.json(stats);
 });
 
+// Error handling middleware
+app.use((err, req, res, next) => {
+  console.error('Server error:', err);
+  res.status(500).json({ error: 'Internal server error', message: err.message });
+});
+
 // Catch-all route for non-API requests
 app.get('*', (req, res) => {
   if (req.path.startsWith('/api/')) {
     return res.status(404).json({ error: 'API endpoint not found' });
   }
   res.status(404).json({ error: 'Page not found' });
-});
-
-// Error handling middleware
-app.use((err, req, res, next) => {
-  console.error('Server error:', err);
-  res.status(500).json({ error: 'Internal server error' });
 });
 
 // Export the app for Vercel serverless functions
