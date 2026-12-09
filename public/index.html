@@ -205,6 +205,20 @@
             margin: 0 auto 10px;
         }
         @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        .debug-box {
+            background: #fff8e1;
+            border: 1px solid #ffe082;
+            border-radius: 8px;
+            padding: 12px;
+            margin-top: 12px;
+            font-size: 12px;
+            color: #5d4037;
+            font-family: monospace;
+            white-space: pre-wrap;
+            word-break: break-all;
+            max-height: 200px;
+            overflow-y: auto;
+        }
     </style>
 </head>
 <body>
@@ -213,6 +227,7 @@
             <h1>Madacan Client Dashboard</h1>
             <p>Select a PO Number and Contract Number to view assigned employees and their status.</p>
             <span id="dataSource" class="data-source source-memory">Loading...</span>
+            <div id="debugBox" class="debug-box" style="display:none;"></div>
         </div>
 
         <div class="filters">
@@ -251,6 +266,12 @@
         let allPOs = [];
         let selectedEmployeeId = null;
 
+        function showDebug(msg) {
+            const box = document.getElementById('debugBox');
+            box.textContent = msg;
+            box.style.display = 'block';
+        }
+
         async function fetchAll() {
             try {
                 const [empRes, conRes, poRes] = await Promise.all([
@@ -272,10 +293,25 @@
                 ds.textContent = source === 'turso' ? 'Connected to Turso' : 'Using sample data (Turso not configured)';
                 ds.className = 'data-source ' + (source === 'turso' ? 'source-turso' : 'source-memory');
 
+                // Show any warnings from the API so we can see schema mismatches
+                const warnings = [empRes.warning, conRes.warning, poRes.warning].filter(Boolean);
+                if (warnings.length) {
+                    showDebug('API warnings:\n' + warnings.join('\n') +
+                        '\n\nCounts: employees=' + allEmployees.length +
+                        ', contracts=' + allContracts.length +
+                        ', POs=' + allPOs.length);
+                } else {
+                    showDebug('Loaded: employees=' + allEmployees.length +
+                        ', contracts=' + allContracts.length +
+                        ', POs=' + allPOs.length +
+                        ' (source: ' + source + ')');
+                }
+
                 populateFilters();
                 renderEmployeeList(allEmployees);
             } catch (error) {
                 document.getElementById('employeeList').innerHTML = '<div class="detail-empty"><p>Error loading data: ' + error.message + '</p></div>';
+                showDebug('Fetch error: ' + error.message + '\n' + error.stack);
             }
         }
 
@@ -284,12 +320,19 @@
             const contractSelect = document.getElementById('contractSelect');
             const employeeSelect = document.getElementById('employeeSelect');
 
+            // Use camelCase to match the column names returned by the backend SQL
             poSelect.innerHTML = '<option value="">All POs</option>' +
-                allPOs.map(po => '<option value="' + po.po_number + '">' + po.po_number + '</option>').join('');
+                allPOs.map(po => {
+                    const label = po.poNumber || po.po_number || po.id;
+                    return '<option value="' + escapeHtml(label) + '">' + escapeHtml(label) + '</option>';
+                }).join('');
             contractSelect.innerHTML = '<option value="">All Contracts</option>' +
-                allContracts.map(c => '<option value="' + c.contract_number + '">' + c.contract_number + '</option>').join('');
+                allContracts.map(c => {
+                    const label = c.contractNumber || c.contract_number || c.id;
+                    return '<option value="' + escapeHtml(label) + '">' + escapeHtml(label) + '</option>';
+                }).join('');
             employeeSelect.innerHTML = '<option value="">All Employees</option>' +
-                allEmployees.map(e => '<option value="' + e.id + '">' + (e.matricule || e.id) + ' - ' + (e.nom || '') + ' ' + (e.prenoms || '') + '</option>').join('');
+                allEmployees.map(e => '<option value="' + escapeHtml(e.id) + '">' + escapeHtml(e.matricule || e.id) + ' - ' + escapeHtml(e.nom || '') + ' ' + escapeHtml(e.prenoms || '') + '</option>').join('');
         }
 
         function getFilteredEmployees() {
@@ -299,16 +342,16 @@
 
             let contractIds = allContracts.map(c => c.id);
             if (contractFilter) {
-                contractIds = allContracts.filter(c => c.contract_number === contractFilter).map(c => c.id);
+                contractIds = allContracts.filter(c => (c.contractNumber || c.contract_number) === contractFilter).map(c => c.id);
             }
             if (poFilter) {
-                const poContractIds = allPOs.filter(po => po.po_number === poFilter).map(po => po.contract_id);
+                const poContractIds = allPOs.filter(po => (po.poNumber || po.po_number) === poFilter).map(po => (po.contractId || po.contract_id));
                 contractIds = contractIds.filter(cid => poContractIds.includes(cid));
             }
-            const employeeIds = allContracts.filter(c => contractIds.includes(c.id)).map(c => c.employee_id);
+            const employeeIds = allContracts.filter(c => contractIds.includes(c.id)).map(c => (c.employeeId || c.employee_id));
             let filtered = allEmployees.filter(e => employeeIds.includes(e.id));
             if (empFilter) {
-                filtered = filtered.filter(e => e.id === empFilter);
+                filtered = filtered.filter(e => String(e.id) === String(empFilter));
             }
             return filtered;
         }
@@ -320,10 +363,10 @@
                 return;
             }
             list.innerHTML = employees.map(e => {
-                const isSelected = e.id === selectedEmployeeId ? ' selected' : '';
+                const isSelected = String(e.id) === String(selectedEmployeeId) ? ' selected' : '';
                 const statusClass = e.archived ? 'badge-status-archived' : 'badge-status-active';
                 const statusText = e.archived ? 'Archived' : 'Active';
-                return '<div class="employee-item' + isSelected + '" onclick="selectEmployee(\'' + e.id + '\')">' +
+                return '<div class="employee-item' + isSelected + '" onclick="selectEmployee(\'' + escapeHtml(e.id) + '\')">' +
                     '<div class="name">' + escapeHtml(e.nom || '') + ' ' + escapeHtml(e.prenoms || '') + '</div>' +
                     '<div class="meta">' + escapeHtml(e.matricule || '') + ' &middot; ' + escapeHtml(e.poste || '') + ' &middot; ' + escapeHtml(e.categoriePro || '') + '</div>' +
                     '<div class="badges">' +
@@ -341,20 +384,22 @@
         }
 
         function renderEmployeeDetail(id) {
-            const employee = allEmployees.find(e => e.id === id);
+            const employee = allEmployees.find(e => String(e.id) === String(id));
             if (!employee) return;
 
-            const empContracts = allContracts.filter(c => c.employee_id === id);
+            const empContracts = allContracts.filter(c => String(c.employeeId || c.employee_id) === String(id));
             const contractsHtml = empContracts.map(contract => {
-                const pos = allPOs.filter(po => po.contract_id === contract.id);
-                const poHtml = pos.length ? pos.map(po =>
-                    '<div class="po-item"><span class="po-number">' + escapeHtml(po.po_number) + '</span>' +
-                    '<span class="po-amount">$' + (po.amount || 0).toLocaleString() + '</span></div>'
-                ).join('') : '<div style="color:#999;font-size:13px;padding:8px;">No POs assigned</div>';
+                const pos = allPOs.filter(po => String(po.contractId || po.contract_id) === String(contract.id));
+                const poHtml = pos.length ? pos.map(po => {
+                    const poLabel = po.poNumber || po.po_number || po.id;
+                    return '<div class="po-item"><span class="po-number">' + escapeHtml(poLabel) + '</span>' +
+                        '<span class="po-amount">$' + (po.amount || 0).toLocaleString() + '</span></div>';
+                }).join('') : '<div style="color:#999;font-size:13px;padding:8px;">No POs assigned</div>';
+                const cLabel = contract.contractNumber || contract.contract_number || contract.id;
                 return '<div class="contract-card">' +
-                    '<div class="contract-header"><span class="contract-number">' + escapeHtml(contract.contract_number) + '</span>' +
+                    '<div class="contract-header"><span class="contract-number">' + escapeHtml(cLabel) + '</span>' +
                     '<span class="badge badge-status-active">' + escapeHtml(contract.status || 'active') + '</span></div>' +
-                    '<div style="font-size:13px;color:#666;">' + escapeHtml(contract.start_date || '') + ' to ' + escapeHtml(contract.end_date || '') + '</div>' +
+                    '<div style="font-size:13px;color:#666;">' + escapeHtml(contract.startDate || contract.start_date || '') + ' to ' + escapeHtml(contract.endDate || contract.end_date || '') + '</div>' +
                     '<div class="po-list">' + poHtml + '</div>' +
                 '</div>';
             }).join('');
@@ -378,7 +423,7 @@
                     '<div class="detail-section">' +
                         '<h3>Employee Information</h3>' +
                         '<div class="info-grid">' +
-                            '<div class="info-item"><div class="label">Employee ID</div><div class="value">' + escapeHtml(employee.id || '') + '</div></div>' +
+                            '<div class="info-item"><div class="label">Employee ID</div><div class="value">' + escapeHtml(employee.id) + '</div></div>' +
                             '<div class="info-item"><div class="label">Matricule</div><div class="value">' + escapeHtml(employee.matricule || '') + '</div></div>' +
                             '<div class="info-item"><div class="label">Full Name</div><div class="value">' + escapeHtml(employee.nom || '') + ' ' + escapeHtml(employee.prenoms || '') + '</div></div>' +
                             '<div class="info-item"><div class="label">Position</div><div class="value">' + escapeHtml(employee.poste || '') + '</div></div>' +
@@ -417,8 +462,7 @@
             renderEmployeeList(getFilteredEmployees());
         });
         document.getElementById('employeeSelect').addEventListener('change', function() {
-            const val = this.value;
-            if (val) { selectEmployee(val); } else { selectedEmployeeId = null; renderEmployeeList(getFilteredEmployees()); }
+            renderEmployeeList(getFilteredEmployees());
         });
 
         fetchAll();

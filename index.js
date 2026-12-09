@@ -126,7 +126,7 @@ app.get('/api/contracts', async (req, res) => {
   res.json({ success: true, ...r });
 });
 
-// Purchase Orders endpoint - using correct column names
+// Purchase Orders endpoint - using correct column names and path
 app.get('/api/po', async (req, res) => {
   const r = await queryAll('SELECT id, poNumber, poDate, contractId, amount, status FROM purchase_orders');
   res.json({ success: true, ...r });
