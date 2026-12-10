@@ -473,117 +473,150 @@
             renderEmployeeDetail(id);
         }
 
-        function renderEmployeeDetail(id) {
-            const employee = allEmployees.find(e => String(e.id) === String(id));
-            if (!employee) return;
-
-            const empContracts = allContracts.filter(c => String(c.employeeId || c.employee_id) === String(id));
-            const contractsHtml = empContracts.map(contract => {
-                const pos = allPOs.filter(po => String(po.contractId || po.contract_id) === String(contract.id));
-                const poHtml = pos.length ? pos.map(po => {
-                    const poLabel = po.poNumber || po.po_number || po.id;
-                    return '<div class="po-item"><span class="po-number">' + escapeHtml(poLabel) + '</span>' +
-                        '<span class="po-amount">' + escapeHtml((po.amount || po.amount || 'N/A')) + '</span></div>';
-                }).join('') : '<div style="color:#999;font-size:13px;margin-top:5px;">No POs for this contract</div>';
-                
-                return '<div class="contract-card">' +
-                    '<div class="contract-header">' +
-                        '<div class="contract-number">' + escapeHtml(contract.contractNumber || contract.contract_number || contract.id) + '</div>' +
-                        '<span class="badge badge-status-active">' + escapeHtml(contract.status || 'Active') + '</span>' +
-                    '</div>' +
-                    '<div class="po-list">' + poHtml + '</div>' +
-                '</div>';
-            }).join('');
-
-            const absencesHtml = allAbsences.length ? allAbsences.map(a => {
-                return '<div class="absence-card">' +
-                    '<div class="absence-type">' + escapeHtml(a.absenceType || a.type || 'Absence') + '</div>' +
-                    '<div class="absence-details">' + escapeHtml(a.startDate || a.date || '') + ' - ' + escapeHtml(a.endDate || a.date || '') + '</div>' +
-                '</div>';
-            }).join('') : '<div style="color:#999;font-size:13px;">No absence records</div>';
-
-            const complaintsHtml = allComplaints.length ? allComplaints.map(c => {
-                return '<div class="complaint-card">' +
-                    '<div class="complaint-type">' + escapeHtml(c.category || c.type || 'Performance Complaint') + '</div>' +
-                    '<div class="complaint-details">' + escapeHtml(c.description || '') + '</div>' +
-                    '<div class="complaint-status status-' + escapeHtml(c.status || 'received') + '">' + escapeHtml(c.status || 'Received') + '</div>' +
-                '</div>';
-            }).join('') : '<div style="color:#999;font-size:13px;">No complaints</div>';
-
-            const leaveBalance = allAbsences.reduce((sum, a) => sum + (parseInt(a.days || 0) || 0), 0);
-
-            document.getElementById('detailContent').innerHTML = `
-                <div class="detail-header">
-                    <button class="back-btn" onclick="goBack()">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <path d="M19 12H5M12 19l-7-7 7-7"/>
-                        </svg>
-                        Back
-                    </button>
-                    <div>
-                        <h2>${escapeHtml(employee.nom || '')} ${escapeHtml(employee.prenoms || '')}</h2>
-                        <div class="sub">${escapeHtml(employee.matricule || '')} &middot; ${escapeHtml(employee.poste || '')} &middot; ${escapeHtml(employee.categoriePro || '')}</div>
-                    </div>
-                </div>
-                <div class="detail-body">
-                    <div class="detail-section">
-                        <h3>Leave Balance</h3>
-                        <div class="info-item">
-                            <div class="value">${leaveBalance} days</div>
-                        </div>
-                    </div>
-                    <div class="detail-section">
-                        <h3>Contracts & POs</h3>
-                        ${contractsHtml}
-                    </div>
-                    <div class="detail-section">
-                        <h3>Absence Records</h3>
-                        ${absencesHtml}
-                    </div>
-                    <div class="detail-section">
-                        <h3>Performance Complaints</h3>
-                        ${complaintsHtml}
-                    </div>
-                </div>
-            `;
-        }
-
         function goBack() {
             selectedEmployeeId = null;
             renderEmployeeList(getFilteredEmployees());
             document.getElementById('detailContent').innerHTML = '<p>Select an employee to view their status, complaints, leave balance, and resolution history.</p>';
         }
 
-        // Add event listeners for dropdown filters
-        document.addEventListener('DOMContentLoaded', function() {
-            const poSelect = document.getElementById('poSelect');
-            const contractSelect = document.getElementById('contractSelect');
-            const employeeSelect = document.getElementById('employeeSelect');
+        function renderEmployeeDetail(id) {
+            const employee = allEmployees.find(e => String(e.id) === String(id));
+            if (!employee) return;
 
-            if (poSelect) {
-                poSelect.addEventListener('change', function() {
-                    renderEmployeeList(getFilteredEmployees());
-                });
-            }
-            if (contractSelect) {
-                contractSelect.addEventListener('change', function() {
-                    renderEmployeeList(getFilteredEmployees());
-                });
-            }
-            if (employeeSelect) {
-                employeeSelect.addEventListener('change', function() {
-                    renderEmployeeList(getFilteredEmployees());
-                });
+            const empContracts = allContracts.filter(c => String(c.employeeId || c.employee_id) === String(id));
+            
+            let contractsHtml = '';
+            if (empContracts.length === 0) {
+                contractsHtml = '<div class="detail-empty"><p>No contracts found for this employee.</p></div>';
+            } else {
+                contractsHtml = empContracts.map(contract => {
+                    const contractNum = contract.contractNumber || contract.contract_number || contract.id;
+                    const pos = allPOs.filter(po => String(po.contractId || po.contract_id) === String(contract.id));
+                    
+                    let poHtml = '';
+                    if (pos.length === 0) {
+                        poHtml = '<div class="po-item" style="color:#999; font-style:italic;">No POs assigned to this contract</div>';
+                    } else {
+                        poHtml = pos.map(po => {
+                            const poNum = po.poNumber || po.po_number || po.id;
+                            const amount = po.amount || po.total || po.totalAmount || 'N/A';
+                            return '<div class="po-item"><span class="po-number">' + escapeHtml(poNum) + '</span><span class="po-amount">' + escapeHtml(amount) + '</span></div>';
+                        }).join('');
+                    }
+                    
+                    return '<div class="contract-card">' +
+                        '<div class="contract-header">' +
+                            '<span class="contract-number">' + escapeHtml(contractNum) + '</span>' +
+                        '</div>' +
+                        '<div class="po-list">' + poHtml + '</div>' +
+                    '</div>';
+                }).join('');
             }
 
-            // Initial load
-            fetchAll();
-        });
+            // Get absence records
+            const absences = employee.absences || [];
+            let absencesHtml = '';
+            if (absences.length === 0) {
+                absencesHtml = '<div class="detail-empty"><p>No absence records found.</p></div>';
+            } else {
+                absencesHtml = absences.map(a => {
+                    const type = a.absenceType || a.type || 'Absence';
+                    const date = a.date || a.startDate || a.dateReceived || 'N/A';
+                    const reason = a.reason || 'No reason provided';
+                    return '<div class="absence-card">' +
+                        '<div class="absence-type">' + escapeHtml(type) + '</div>' +
+                        '<div class="absence-details">' + escapeHtml(date) + ' - ' + escapeHtml(reason) + '</div>' +
+                    '</div>';
+                }).join('');
+            }
+
+            // Get performance complaints
+            const complaints = employee.complaints || [];
+            let complaintsHtml = '';
+            if (complaints.length === 0) {
+                complaintsHtml = '<div class="detail-empty"><p>No performance complaints found.</p></div>';
+            } else {
+                complaintsHtml = complaints.map(c => {
+                    const type = c.category || c.type || 'Performance Issue';
+                    const severity = c.severity || 'Medium';
+                    const status = c.status || 'Received';
+                    const desc = c.description || 'No description';
+                    return '<div class="complaint-card">' +
+                        '<div class="complaint-type">' + escapeHtml(type) + ' - ' + escapeHtml(severity) + '</div>' +
+                        '<div class="complaint-details">' + escapeHtml(desc) + '</div>' +
+                        '<div class="complaint-status status-' + status.toLowerCase() + '">' + escapeHtml(status) + '</div>' +
+                    '</div>';
+                }).join('');
+            }
+
+            const leaveBalance = employee.leaveBalance || 0;
+            const name = employee.nom || '';
+            const prenom = employee.prenoms || '';
+            const matricule = employee.matricule || '';
+            const poste = employee.poste || '';
+            const categorie = employee.categoriePro || '';
+
+            document.getElementById('detailContent').innerHTML = 
+                '<div class="detail-header">' +
+                    '<button class="back-btn" onclick="goBack()">' +
+                        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>' +
+                        'Back' +
+                    '</button>' +
+                    '<div>' +
+                        '<h2>' + escapeHtml(name) + ' ' + escapeHtml(prenom) + '</h2>' +
+                        '<div class="sub">' + escapeHtml(matricule) + ' - ' + escapeHtml(poste) + ' - ' + escapeHtml(categorie) + '</div>' +
+                    '</div>' +
+                '</div>' +
+                '<div class="detail-body">' +
+                    '<div class="detail-section">' +
+                        '<h3>Leave Balance</h3>' +
+                        '<div class="info-grid">' +
+                            '<div class="info-item">' +
+                                '<div class="label">Total Leave Days</div>' +
+                                '<div class="value">' + leaveBalance + ' days</div>' +
+                            '</div>' +
+                        '</div>' +
+                    '</div>' +
+                    '<div class="detail-section">' +
+                        '<h3>Contracts & Purchase Orders</h3>' +
+                        contractsHtml +
+                    '</div>' +
+                    '<div class="detail-section">' +
+                        '<h3>Absence Records</h3>' +
+                        absencesHtml +
+                    '</div>' +
+                    '<div class="detail-section">' +
+                        '<h3>Performance Complaints</h3>' +
+                        complaintsHtml +
+                    '</div>' +
+                '</div>';
+        }
 
         function escapeHtml(text) {
-            if (!text) return '';
-            return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+            if (text === null || text === undefined) return '';
+            return String(text)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
         }
+
+        // Add event listeners for dropdown filters
+        document.getElementById('poSelect').addEventListener('change', function() {
+            renderEmployeeList(getFilteredEmployees());
+        });
+
+        document.getElementById('contractSelect').addEventListener('change', function() {
+            renderEmployeeList(getFilteredEmployees());
+        });
+
+        document.getElementById('employeeSelect').addEventListener('change', function() {
+            renderEmployeeList(getFilteredEmployees());
+        });
+
+        // Initialize
+        fetchAll();
     </script>
 </body>
 </html>
