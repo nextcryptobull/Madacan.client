@@ -308,5 +308,7 @@ app.get('*', (req, res) => {
   res.status(404).json({ error: 'Page not found' });
 });
 
-// Export the app for Vercel serverless functions
-module.exports = app;
+// Vercel serverless handler wrapper
+module.exports = (req, res) => {
+  app(req, res);
+};
