@@ -117,7 +117,7 @@ async function queryAll(sql, params) {
 // Employees endpoint - using correct column names from your schema
 app.get('/api/employees', async (req, res) => {
   console.log('API /api/employees called');
-  const r = await queryAll('SELECT id, matricule, nom, prenoms, poste, categoriePro, salaireBase, salaryCurrency, typeContrat, site, departmentId, leaveBalance, archived FROM employees');
+  const r = await queryAll('SELECT id, matricule, nom, prenoms, poste, categoriePro, salaireBase, salaryCurrency, typeContrat, site, departmentId, leaveBalance, archived FROM Employee');
   console.log('Employees query result:', r);
   res.json({ success: true, ...r });
 });
@@ -145,7 +145,7 @@ app.get('/api/employees/:id/details', async (req, res) => {
     const client = getTursoClient();
 
     if (client) {
-      const employeeResult = await client.execute('SELECT * FROM employees WHERE id = ?', [employeeId]);
+      const employeeResult = await client.execute('SELECT * FROM Employee WHERE id = ?', [employeeId]);
       if (employeeResult.rows.length === 0) {
         return res.status(404).json({ success: false, error: 'Employee not found' });
       }
