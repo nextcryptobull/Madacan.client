@@ -42,9 +42,7 @@
             grid-template-columns: 1fr 1fr 1fr;
             gap: 15px;
         }
-        @media (max-width: 768px) {
-            .filters { grid-template-columns: 1fr; }
-        }
+        @media (max-width: 768px) { .filters { grid-template-columns: 1fr; } }
         .form-group { display: flex; flex-direction: column; }
         .form-group label { font-size: 13px; font-weight: 600; color: #555; margin-bottom: 6px; }
         .form-group select {
@@ -56,14 +54,8 @@
             cursor: pointer;
         }
         .form-group select:focus { outline: none; border-color: #667eea; }
-        .main-content {
-            display: grid;
-            grid-template-columns: 1fr 2fr;
-            gap: 20px;
-        }
-        @media (max-width: 768px) {
-            .main-content { grid-template-columns: 1fr; }
-        }
+        .main-content { display: grid; grid-template-columns: 1fr 2fr; gap: 20px; }
+        @media (max-width: 768px) { .main-content { grid-template-columns: 1fr; } }
         .employee-panel {
             background: white;
             border-radius: 12px;
@@ -89,12 +81,7 @@
         .employee-item .name { font-weight: 600; color: #333; font-size: 15px; }
         .employee-item .meta { color: #888; font-size: 13px; margin-top: 3px; }
         .employee-item .badges { margin-top: 8px; display: flex; gap: 6px; flex-wrap: wrap; }
-        .badge {
-            padding: 2px 8px;
-            border-radius: 12px;
-            font-size: 11px;
-            font-weight: 600;
-        }
+        .badge { padding: 2px 8px; border-radius: 12px; font-size: 11px; font-weight: 600; }
         .badge-complaints { background: #ffebee; color: #c62828; }
         .badge-leave { background: #e8f5e9; color: #2e7d32; }
         .badge-status-active { background: #e3f2fd; color: #1565c0; }
@@ -128,21 +115,11 @@
             gap: 6px;
             transition: background 0.2s;
         }
-        .detail-header .back-btn:hover {
-            background: rgba(255,255,255,0.3);
-        }
-        .detail-header .back-btn svg {
-            width: 18px;
-            height: 18px;
-        }
+        .detail-header .back-btn:hover { background: rgba(255,255,255,0.3); }
         .detail-header h2 { font-size: 22px; }
         .detail-header .sub { opacity: 0.9; margin-top: 5px; font-size: 14px; }
         .detail-body { padding: 20px; }
-        .detail-empty {
-            padding: 60px 20px;
-            text-align: center;
-            color: #999;
-        }
+        .detail-empty { padding: 60px 20px; text-align: center; color: #999; }
         .detail-empty p { font-size: 16px; }
         .detail-section { margin-bottom: 25px; }
         .detail-section h3 {
@@ -152,19 +129,9 @@
             padding-bottom: 8px;
             border-bottom: 2px solid #f0f0f0;
         }
-        .info-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 12px;
-        }
-        @media (max-width: 480px) {
-            .info-grid { grid-template-columns: 1fr; }
-        }
-        .info-item {
-            background: #f9f9f9;
-            padding: 12px;
-            border-radius: 8px;
-        }
+        .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        @media (max-width: 480px) { .info-grid { grid-template-columns: 1fr; } }
+        .info-item { background: #f9f9f9; padding: 12px; border-radius: 8px; }
         .info-item .label { font-size: 12px; color: #888; margin-bottom: 4px; }
         .info-item .value { font-size: 15px; font-weight: 600; color: #333; }
         .contract-card {
@@ -191,6 +158,7 @@
             border-radius: 6px;
             margin-bottom: 6px;
             font-size: 13px;
+            margin-left: 16px;
         }
         .po-item .po-number { font-weight: 600; color: #555; }
         .po-item .po-amount { color: #2e7d32; font-weight: 600; }
@@ -201,16 +169,8 @@
             padding: 12px;
             margin-bottom: 8px;
         }
-        .absence-card .absence-type {
-            font-weight: 600;
-            color: #f57f17;
-            font-size: 14px;
-        }
-        .absence-card .absence-details {
-            font-size: 13px;
-            color: #666;
-            margin-top: 4px;
-        }
+        .absence-card .absence-type { font-weight: 600; color: #f57f17; font-size: 14px; }
+        .absence-card .absence-details { font-size: 13px; color: #666; margin-top: 4px; }
         .complaint-card {
             background: #ffebee;
             border: 1px solid #ffcdd2;
@@ -218,16 +178,8 @@
             padding: 12px;
             margin-bottom: 8px;
         }
-        .complaint-card .complaint-type {
-            font-weight: 600;
-            color: #c62828;
-            font-size: 14px;
-        }
-        .complaint-card .complaint-details {
-            font-size: 13px;
-            color: #666;
-            margin-top: 4px;
-        }
+        .complaint-card .complaint-type { font-weight: 600; color: #c62828; font-size: 14px; }
+        .complaint-card .complaint-details { font-size: 13px; color: #666; margin-top: 4px; }
         .complaint-card .complaint-status {
             display: inline-block;
             padding: 2px 8px;
@@ -239,30 +191,6 @@
         .status-received { background: #e3f2fd; color: #1565c0; }
         .status-pending { background: #fff3e0; color: #e65100; }
         .status-resolved { background: #e8f5e9; color: #2e7d32; }
-        .resolution-item {
-            display: flex;
-            gap: 12px;
-            padding: 12px;
-            background: #f9f9f9;
-            border-radius: 8px;
-            margin-bottom: 8px;
-        }
-        .resolution-item .date {
-            font-size: 12px;
-            color: #888;
-            white-space: nowrap;
-            min-width: 100px;
-        }
-        .resolution-item .action { font-size: 14px; color: #333; flex: 1; }
-        .resolution-item .status-tag {
-            font-size: 11px;
-            padding: 2px 8px;
-            border-radius: 12px;
-            font-weight: 600;
-            white-space: nowrap;
-        }
-        .status-closed { background: #e8f5e9; color: #2e7d32; }
-        .status-open { background: #fff3e0; color: #e65100; }
         .loading { text-align: center; padding: 40px; color: #999; }
         .spinner {
             border: 3px solid #f0f0f0;
@@ -301,12 +229,12 @@
 
         <div class="filters">
             <div class="form-group">
-                <label for="poSelect">PO Number</label>
-                <select id="poSelect"><option value="">All POs</option></select>
-            </div>
-            <div class="form-group">
                 <label for="contractSelect">Contract Number</label>
                 <select id="contractSelect"><option value="">All Contracts</option></select>
+            </div>
+            <div class="form-group">
+                <label for="poSelect">PO Number</label>
+                <select id="poSelect"><option value="">All POs</option></select>
             </div>
             <div class="form-group">
                 <label for="employeeSelect">Assigned Employee</label>
@@ -341,19 +269,23 @@
             box.style.display = 'block';
         }
 
-        // Wrapper that sets Accept: application/json and detects HTML responses
-        // before attempting JSON.parse, so we get a clear error instead of
-        // "Unexpected token '<'".
+        function escapeHtml(str) {
+            if (str === null || str === undefined) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
         async function fetchJson(url) {
             const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
             const contentType = res.headers.get('content-type') || '';
             if (!contentType.includes('application/json')) {
                 const text = await res.text();
                 const preview = text.substring(0, 300).replace(/\s+/g, ' ');
-                throw new Error(
-                    'Expected JSON from ' + url + ' but got ' + (contentType || 'unknown') +
-                    ' (HTTP ' + res.status + '). Preview: ' + preview
-                );
+                throw new Error('Expected JSON from ' + url + ' but got ' + (contentType || 'unknown') + ' (HTTP ' + res.status + '). Preview: ' + preview);
             }
             if (!res.ok) {
                 const body = await res.text();
@@ -370,11 +302,7 @@
                     fetchJson('/api/po')
                 ]);
 
-                allEmployees = (empRes.data || []).map(e => {
-                    let rh = e.resolution_history;
-                    if (typeof rh === 'string') { try { rh = JSON.parse(rh); } catch (_) { rh = []; } }
-                    return { ...e, resolution_history: Array.isArray(rh) ? rh : [] };
-                });
+                allEmployees = empRes.data || [];
                 allContracts = conRes.data || [];
                 allPOs = poRes.data || [];
 
@@ -383,7 +311,6 @@
                 ds.textContent = source === 'turso' ? 'Connected to Turso' : 'Using sample data (Turso not configured)';
                 ds.className = 'data-source ' + (source === 'turso' ? 'source-turso' : 'source-memory');
 
-                // Show any warnings from the API so we can see schema mismatches
                 const warnings = [empRes.warning, conRes.warning, poRes.warning].filter(Boolean);
                 if (warnings.length) {
                     showDebug('API warnings:\n' + warnings.join('\n') +
@@ -406,21 +333,22 @@
         }
 
         function populateFilters() {
-            const poSelect = document.getElementById('poSelect');
             const contractSelect = document.getElementById('contractSelect');
+            const poSelect = document.getElementById('poSelect');
             const employeeSelect = document.getElementById('employeeSelect');
 
-            // Use camelCase to match the column names returned by the backend SQL
-            poSelect.innerHTML = '<option value="">All POs</option>' +
-                allPOs.map(po => {
-                    const label = po.poNumber || po.po_number || po.id;
-                    return '<option value="' + escapeHtml(label) + '">' + escapeHtml(label) + '</option>';
-                }).join('');
             contractSelect.innerHTML = '<option value="">All Contracts</option>' +
                 allContracts.map(c => {
                     const label = c.contractNumber || c.contract_number || c.id;
                     return '<option value="' + escapeHtml(label) + '">' + escapeHtml(label) + '</option>';
                 }).join('');
+
+            poSelect.innerHTML = '<option value="">All POs</option>' +
+                allPOs.map(po => {
+                    const label = po.poNumber || po.po_number || po.id;
+                    return '<option value="' + escapeHtml(label) + '">' + escapeHtml(label) + '</option>';
+                }).join('');
+
             employeeSelect.innerHTML = '<option value="">All Employees</option>' +
                 allEmployees.map(e => '<option value="' + escapeHtml(e.id) + '">' + escapeHtml(e.matricule || e.id) + ' - ' + escapeHtml(e.nom || '') + ' ' + escapeHtml(e.prenoms || '') + '</option>').join('');
         }
@@ -476,6 +404,7 @@
         function goBack() {
             selectedEmployeeId = null;
             renderEmployeeList(getFilteredEmployees());
+            document.getElementById('detailContent').className = 'detail-empty';
             document.getElementById('detailContent').innerHTML = '<p>Select an employee to view their status, complaints, leave balance, and resolution history.</p>';
         }
 
@@ -484,139 +413,102 @@
             if (!employee) return;
 
             const empContracts = allContracts.filter(c => String(c.employeeId || c.employee_id) === String(id));
-            
+
+            // Build contracts HTML - each contract contains its POs (contract precedes PO)
             let contractsHtml = '';
             if (empContracts.length === 0) {
-                contractsHtml = '<div class="detail-empty"><p>No contracts found for this employee.</p></div>';
+                contractsHtml = '<div class="info-item"><p>No contracts assigned.</p></div>';
             } else {
                 contractsHtml = empContracts.map(contract => {
                     const contractNum = contract.contractNumber || contract.contract_number || contract.id;
-                    const pos = allPOs.filter(po => String(po.contractId || po.contract_id) === String(contract.id));
-                    
+                    const contractType = contract.contractType || contract.type || '';
+                    const startDate = contract.startDate || contract.start_date || '';
+                    const endDate = contract.endDate || contract.end_date || '';
+                    const status = contract.status || '';
+
+                    // Find POs belonging to this contract
+                    const contractPOs = allPOs.filter(po => String(po.contractId || po.contract_id) === String(contract.id));
+
                     let poHtml = '';
-                    if (pos.length === 0) {
-                        poHtml = '<div class="po-item" style="color:#999; font-style:italic;">No POs assigned to this contract</div>';
+                    if (contractPOs.length === 0) {
+                        poHtml = '<div class="po-item"><span class="po-number">No POs for this contract</span></div>';
                     } else {
-                        poHtml = pos.map(po => {
+                        poHtml = contractPOs.map(po => {
                             const poNum = po.poNumber || po.po_number || po.id;
-                            const amount = po.amount || po.total || po.totalAmount || 'N/A';
-                            return '<div class="po-item"><span class="po-number">' + escapeHtml(poNum) + '</span><span class="po-amount">' + escapeHtml(amount) + '</span></div>';
+                            const poAmount = po.amount || po.poAmount || '';
+                            return '<div class="po-item">' +
+                                '<span class="po-number">PO: ' + escapeHtml(poNum) + '</span>' +
+                                (poAmount ? '<span class="po-amount">' + escapeHtml(poAmount) + '</span>' : '') +
+                            '</div>';
                         }).join('');
                     }
-                    
+
                     return '<div class="contract-card">' +
                         '<div class="contract-header">' +
-                            '<span class="contract-number">' + escapeHtml(contractNum) + '</span>' +
+                            '<span class="contract-number">Contract: ' + escapeHtml(contractNum) + '</span>' +
+                            (status ? '<span class="badge badge-status-active">' + escapeHtml(status) + '</span>' : '') +
                         '</div>' +
-                        '<div class="po-list">' + poHtml + '</div>' +
+                        (contractType ? '<div class="info-item" style="margin-bottom:8px;"><span class="label">Type</span><span class="value">' + escapeHtml(contractType) + '</span></div>' : '') +
+                        '<div class="info-grid" style="margin-bottom:8px;">' +
+                            (startDate ? '<div class="info-item"><span class="label">Start Date</span><span class="value">' + escapeHtml(startDate) + '</span></div>' : '') +
+                            (endDate ? '<div class="info-item"><span class="label">End Date</span><span class="value">' + escapeHtml(endDate) + '</span></div>' : '') +
+                        '</div>' +
+                        '<div class="po-list">' +
+                            '<div style="font-size:13px;font-weight:600;color:#555;margin-bottom:6px;">Purchase Orders (' + contractPOs.length + ')</div>' +
+                            poHtml +
+                        '</div>' +
                     '</div>';
                 }).join('');
             }
 
-            // Get absence records
-            const absences = employee.absences || [];
-            let absencesHtml = '';
-            if (absences.length === 0) {
-                absencesHtml = '<div class="detail-empty"><p>No absence records found.</p></div>';
-            } else {
-                absencesHtml = absences.map(a => {
-                    const type = a.absenceType || a.type || 'Absence';
-                    const date = a.date || a.startDate || a.dateReceived || 'N/A';
-                    const reason = a.reason || 'No reason provided';
-                    return '<div class="absence-card">' +
-                        '<div class="absence-type">' + escapeHtml(type) + '</div>' +
-                        '<div class="absence-details">' + escapeHtml(date) + ' - ' + escapeHtml(reason) + '</div>' +
-                    '</div>';
-                }).join('');
-            }
+            // Build employee info grid - EmployeeID and Salary Base removed
+            let infoHtml = '<div class="info-grid">';
+            if (employee.matricule) infoHtml += '<div class="info-item"><span class="label">Matricule</span><span class="value">' + escapeHtml(employee.matricule) + '</span></div>';
+            if (employee.nom) infoHtml += '<div class="info-item"><span class="label">Last Name</span><span class="value">' + escapeHtml(employee.nom) + '</span></div>';
+            if (employee.prenoms) infoHtml += '<div class="info-item"><span class="label">First Name</span><span class="value">' + escapeHtml(employee.prenoms) + '</span></div>';
+            if (employee.poste) infoHtml += '<div class="info-item"><span class="label">Position</span><span class="value">' + escapeHtml(employee.poste) + '</span></div>';
+            if (employee.categoriePro) infoHtml += '<div class="info-item"><span class="label">Category</span><span class="value">' + escapeHtml(employee.categoriePro) + '</span></div>';
+            if (employee.department) infoHtml += '<div class="info-item"><span class="label">Department</span><span class="value">' + escapeHtml(employee.department) + '</span></div>';
+            if (employee.phone) infoHtml += '<div class="info-item"><span class="label">Phone</span><span class="value">' + escapeHtml(employee.phone) + '</span></div>';
+            if (employee.email) infoHtml += '<div class="info-item"><span class="label">Email</span><span class="value">' + escapeHtml(employee.email) + '</span></div>';
+            infoHtml += '</div>';
 
-            // Get performance complaints
-            const complaints = employee.complaints || [];
-            let complaintsHtml = '';
-            if (complaints.length === 0) {
-                complaintsHtml = '<div class="detail-empty"><p>No performance complaints found.</p></div>';
-            } else {
-                complaintsHtml = complaints.map(c => {
-                    const type = c.category || c.type || 'Performance Issue';
-                    const severity = c.severity || 'Medium';
-                    const status = c.status || 'Received';
-                    const desc = c.description || 'No description';
-                    return '<div class="complaint-card">' +
-                        '<div class="complaint-type">' + escapeHtml(type) + ' - ' + escapeHtml(severity) + '</div>' +
-                        '<div class="complaint-details">' + escapeHtml(desc) + '</div>' +
-                        '<div class="complaint-status status-' + status.toLowerCase() + '">' + escapeHtml(status) + '</div>' +
-                    '</div>';
-                }).join('');
-            }
+            const fullName = (employee.nom || '') + ' ' + (employee.prenoms || '');
+            const subText = [employee.matricule, employee.poste, employee.categoriePro].filter(Boolean).join(' · ');
 
-            const leaveBalance = employee.leaveBalance || 0;
-            const name = employee.nom || '';
-            const prenom = employee.prenoms || '';
-            const matricule = employee.matricule || '';
-            const poste = employee.poste || '';
-            const categorie = employee.categoriePro || '';
-
-            document.getElementById('detailContent').innerHTML = 
+            const html =
                 '<div class="detail-header">' +
-                    '<button class="back-btn" onclick="goBack()">' +
-                        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>' +
-                        'Back' +
-                    '</button>' +
+                    '<button class="back-btn" onclick="goBack()">&#8592; Back to List</button>' +
                     '<div>' +
-                        '<h2>' + escapeHtml(name) + ' ' + escapeHtml(prenom) + '</h2>' +
-                        '<div class="sub">' + escapeHtml(matricule) + ' - ' + escapeHtml(poste) + ' - ' + escapeHtml(categorie) + '</div>' +
+                        '<h2>' + escapeHtml(fullName.trim() || 'Employee') + '</h2>' +
+                        (subText ? '<div class="sub">' + escapeHtml(subText) + '</div>' : '') +
                     '</div>' +
                 '</div>' +
                 '<div class="detail-body">' +
                     '<div class="detail-section">' +
-                        '<h3>Leave Balance</h3>' +
-                        '<div class="info-grid">' +
-                            '<div class="info-item">' +
-                                '<div class="label">Total Leave Days</div>' +
-                                '<div class="value">' + leaveBalance + ' days</div>' +
-                            '</div>' +
-                        '</div>' +
+                        '<h3>Employee Information</h3>' +
+                        infoHtml +
                     '</div>' +
                     '<div class="detail-section">' +
-                        '<h3>Contracts & Purchase Orders</h3>' +
+                        '<h3>Contracts &amp; Purchase Orders</h3>' +
                         contractsHtml +
                     '</div>' +
-                    '<div class="detail-section">' +
-                        '<h3>Absence Records</h3>' +
-                        absencesHtml +
-                    '</div>' +
-                    '<div class="detail-section">' +
-                        '<h3>Performance Complaints</h3>' +
-                        complaintsHtml +
-                    '</div>' +
                 '</div>';
+
+            const detail = document.getElementById('detailContent');
+            detail.className = '';
+            detail.innerHTML = html;
         }
 
-        function escapeHtml(text) {
-            if (text === null || text === undefined) return '';
-            return String(text)
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;')
-                .replace(/'/g, '&#039;');
-        }
-
-        // Add event listeners for dropdown filters
-        document.getElementById('poSelect').addEventListener('change', function() {
-            renderEmployeeList(getFilteredEmployees());
+        // Attach filter event listeners after DOM is ready
+        document.addEventListener('DOMContentLoaded', function() {
+            ['poSelect', 'contractSelect', 'employeeSelect'].forEach(function(id) {
+                document.getElementById(id).addEventListener('change', function() {
+                    renderEmployeeList(getFilteredEmployees());
+                });
+            });
+            fetchAll();
         });
-
-        document.getElementById('contractSelect').addEventListener('change', function() {
-            renderEmployeeList(getFilteredEmployees());
-        });
-
-        document.getElementById('employeeSelect').addEventListener('change', function() {
-            renderEmployeeList(getFilteredEmployees());
-        });
-
-        // Initialize
-        fetchAll();
     </script>
 </body>
 </html>
