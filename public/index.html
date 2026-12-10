@@ -110,6 +110,30 @@
             padding: 20px;
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
             color: white;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        .detail-header .back-btn {
+            background: rgba(255,255,255,0.2);
+            border: none;
+            color: white;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: background 0.2s;
+        }
+        .detail-header .back-btn:hover {
+            background: rgba(255,255,255,0.3);
+        }
+        .detail-header .back-btn svg {
+            width: 18px;
+            height: 18px;
         }
         .detail-header h2 { font-size: 22px; }
         .detail-header .sub { opacity: 0.9; margin-top: 5px; font-size: 14px; }
@@ -170,6 +194,51 @@
         }
         .po-item .po-number { font-weight: 600; color: #555; }
         .po-item .po-amount { color: #2e7d32; font-weight: 600; }
+        .absence-card {
+            background: #fff8e1;
+            border: 1px solid #ffe082;
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 8px;
+        }
+        .absence-card .absence-type {
+            font-weight: 600;
+            color: #f57f17;
+            font-size: 14px;
+        }
+        .absence-card .absence-details {
+            font-size: 13px;
+            color: #666;
+            margin-top: 4px;
+        }
+        .complaint-card {
+            background: #ffebee;
+            border: 1px solid #ffcdd2;
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 8px;
+        }
+        .complaint-card .complaint-type {
+            font-weight: 600;
+            color: #c62828;
+            font-size: 14px;
+        }
+        .complaint-card .complaint-details {
+            font-size: 13px;
+            color: #666;
+            margin-top: 4px;
+        }
+        .complaint-card .complaint-status {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 600;
+            margin-top: 6px;
+        }
+        .status-received { background: #e3f2fd; color: #1565c0; }
+        .status-pending { background: #fff3e0; color: #e65100; }
+        .status-resolved { background: #e8f5e9; color: #2e7d32; }
         .resolution-item {
             display: flex;
             gap: 12px;
@@ -225,7 +294,7 @@
     <div class="container">
         <div class="header">
             <h1>Madacan Client Dashboard</h1>
-            <p>Select a PO Number and Contract Number to view assigned employees and their status.</p>
+            <p>Select an employee to view their status, complaints, leave balance, and resolution history.</p>
             <span id="dataSource" class="data-source source-memory">Loading...</span>
             <div id="debugBox" class="debug-box" style="display:none;"></div>
         </div>
@@ -437,26 +506,34 @@
             document.getElementById('detailContent').className = '';
             document.getElementById('detailContent').innerHTML =
                 '<div class="detail-header">' +
+                    '<button class="back-btn" onclick="goBack()">' +
+                        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">' +
+                            '<path d="M19 12H5M12 19l-7-7 7-7"/>' +
+                        '</svg>' +
+                        'Back to Employees' +
+                    '</button>' +
                     '<h2>' + escapeHtml(employee.nom || '') + ' ' + escapeHtml(employee.prenoms || '') + '</h2>' +
                     '<div class="sub">' + escapeHtml(employee.matricule || '') + ' &middot; ' + escapeHtml(employee.poste || '') + ' &middot; ' + escapeHtml(employee.categoriePro || '') + '</div>' +
                 '</div>' +
                 '<div class="detail-body">' +
                     '<div class="detail-section">' +
-                        '<h3>Employee Information</h3>' +
-                        '<div class="info-grid">' +
-                            '<div class="info-item"><div class="label">Employee ID</div><div class="value">' + escapeHtml(employee.id) + '</div></div>' +
-                            '<div class="info-item"><div class="label">Matricule</div><div class="value">' + escapeHtml(employee.matricule || '') + '</div></div>' +
-                            '<div class="info-item"><div class="label">Full Name</div><div class="value">' + escapeHtml(employee.nom || '') + ' ' + escapeHtml(employee.prenoms || '') + '</div></div>' +
-                            '<div class="info-item"><div class="label">Position</div><div class="value">' + escapeHtml(employee.poste || '') + '</div></div>' +
-                            '<div class="info-item"><div class="label">Category</div><div class="value">' + escapeHtml(employee.categoriePro || '') + '</div></div>' +
-                            '<div class="info-item"><div class="label">Leave Balance</div><div class="value">' + (employee.leaveBalance || 0) + ' days</div></div>' +
-                            '<div class="info-item"><div class="label">Status</div><div class="value">' + (employee.archived ? 'Archived' : 'Active') + '</div></div>' +
-                            '<div class="info-item"><div class="label">Salary Base</div><div class="value">' + escapeHtml(employee.salaireBase || '') + ' ' + escapeHtml(employee.salaryCurrency || '') + '</div></div>' +
+                        '<h3>Leave Balance</h3>' +
+                        '<div class="info-item">' +
+                            '<div class="label">Total Leave Days</div>' +
+                            '<div class="value">' + (employee.leaveBalance || 0) + ' days</div>' +
                         '</div>' +
                     '</div>' +
                     '<div class="detail-section">' +
+                        '<h3>Absence Records</h3>' +
+                        '<div id="absenceList"></div>' +
+                    '</div>' +
+                    '<div class="detail-section">' +
+                        '<h3>Performance Complaints</h3>' +
+                        '<div id="complaintList"></div>' +
+                    '</div>' +
+                    '<div class="detail-section">' +
                         '<h3>Contracts & Purchase Orders</h3>' +
-                        (contractsHtml || '<div style="color:#999;font-size:14px;">No contracts assigned.</div>') +
+                        contractsHtml +
                     '</div>' +
                     '<div class="detail-section">' +
                         '<h3>Resolution History</h3>' +
@@ -465,17 +542,69 @@
                 '</div>';
         }
 
+        function goBack() {
+            selectedEmployeeId = null;
+            renderEmployeeList(getFilteredEmployees());
+            document.getElementById('detailContent').className = 'detail-empty';
+            document.getElementById('detailContent').innerHTML = '<p>Select an employee to view their status, complaints, leave balance, and resolution history.</p>';
+        }
+
+        async function fetchEmployeeDetails(id) {
+            try {
+                const res = await fetchJson('/api/employees/' + id + '/details');
+                if (!res.success) {
+                    throw new Error(res.error || 'Failed to fetch employee details');
+                }
+                const data = res.data;
+                const employee = data.employee;
+
+                // Render absence records
+                const absenceList = document.getElementById('absenceList');
+                if (data.absences && data.absences.length > 0) {
+                    absenceList.innerHTML = data.absences.map(a =>
+                        '<div class="absence-card">' +
+                            '<div class="absence-type">' + escapeHtml(a.absenceType || a.type || 'Absence') + '</div>' +
+                            '<div class="absence-details">' +
+                                escapeHtml(a.startDate || a.start_date || '') + ' to ' + escapeHtml(a.endDate || a.end_date || '') +
+                                (a.reason ? ' &middot; ' + escapeHtml(a.reason) : '') +
+                            '</div>' +
+                        '</div>'
+                    ).join('');
+                } else {
+                    absenceList.innerHTML = '<div style="color:#999;font-size:14px;">No absence records found.</div>';
+                }
+
+                // Render complaints
+                const complaintList = document.getElementById('complaintList');
+                if (data.complaints && data.complaints.length > 0) {
+                    complaintList.innerHTML = data.complaints.map(c =>
+                        '<div class="complaint-card">' +
+                            '<div class="complaint-type">' + escapeHtml(c.category || c.type || 'Complaint') + '</div>' +
+                            '<div class="complaint-details">' +
+                                escapeHtml(c.description || '') +
+                            '</div>' +
+                            '<div class="complaint-status status-' + (c.status || 'received').toLowerCase() + '">' +
+                                escapeHtml(c.status || 'Received') +
+                            '</div>' +
+                        '</div>'
+                    ).join('');
+                } else {
+                    complaintList.innerHTML = '<div style="color:#999;font-size:14px;">No performance complaints found.</div>';
+                }
+            } catch (error) {
+                document.getElementById('absenceList').innerHTML = '<div style="color:#999;font-size:14px;">Error loading absence records: ' + escapeHtml(error.message) + '</div>';
+                document.getElementById('complaintList').innerHTML = '<div style="color:#999;font-size:14px;">Error loading complaints: ' + escapeHtml(error.message) + '</div>';
+            }
+        }
+
         function escapeHtml(text) {
-            if (text === null || text === undefined) return '';
+            if (!text) return '';
             const div = document.createElement('div');
-            div.textContent = String(text);
+            div.textContent = text;
             return div.innerHTML;
         }
 
-        document.getElementById('poSelect').addEventListener('change', () => renderEmployeeList(getFilteredEmployees()));
-        document.getElementById('contractSelect').addEventListener('change', () => renderEmployeeList(getFilteredEmployees()));
-        document.getElementById('employeeSelect').addEventListener('change', () => renderEmployeeList(getFilteredEmployees()));
-
+        // Initialize
         fetchAll();
     </script>
 </body>
