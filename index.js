@@ -268,8 +268,7 @@ app.get('/api/po', async (req, res) => {
 
   console.log('API /api/po called');
 
-  // No purchase_orders table in Turso; return empty array gracefully
-  const r = { data: [], source: 'turso', warning: null };
+  const r = await queryAll('SELECT * FROM purchase_orders');
 
   console.log('PO query result:', r);
 
@@ -307,8 +306,7 @@ app.get('/api/employees/:id/details', async (req, res) => {
 
       for (const contract of contractsResult.rows) {
 
-        // No purchase_orders table; skip PO fetch
-        const poResult = { rows: [] };
+        const poResult = await client.execute('SELECT * FROM purchase_orders WHERE contractId = ?', [contract.id]);
 
         contracts.push({ ...contract, purchase_orders: poResult.rows });
 
