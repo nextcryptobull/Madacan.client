@@ -483,126 +483,137 @@
                 const poHtml = pos.length ? pos.map(po => {
                     const poLabel = po.poNumber || po.po_number || po.id;
                     return '<div class="po-item"><span class="po-number">' + escapeHtml(poLabel) + '</span>' +
-                        '<span class="po-amount">$' + (po.amount || 0).toLocaleString() + '</span></div>';
-                }).join('') : '<div style="color:#999;font-size:13px;padding:8px;">No POs assigned</div>';
-                const cLabel = contract.contractNumber || contract.contract_number || contract.id;
+                        '<span class="po-amount">' + escapeHtml((po.amount || po.amount || po.poAmount || 'N/A')) + '</span>' +
+                    '</div>';
+                }).join('') : '<div class="detail-empty"><p>No purchase orders found for this contract.</p></div>';
+                
                 return '<div class="contract-card">' +
-                    '<div class="contract-header"><span class="contract-number">' + escapeHtml(cLabel) + '</span>' +
-                    '<span class="badge badge-status-active">' + escapeHtml(contract.status || 'active') + '</span></div>' +
-                    '<div style="font-size:13px;color:#666;">' + escapeHtml(contract.startDate || contract.start_date || '') + ' to ' + escapeHtml(contract.endDate || contract.end_date || '') + '</div>' +
+                    '<div class="contract-header">' +
+                        '<span class="contract-number">' + escapeHtml(contract.contractNumber || contract.contract_number || contract.id) + '</span>' +
+                    '</div>' +
                     '<div class="po-list">' + poHtml + '</div>' +
                 '</div>';
             }).join('');
 
-            const history = employee.resolution_history || [];
-            const historyHtml = history.length ? history.map(h =>
-                '<div class="resolution-item">' +
-                    '<span class="date">' + escapeHtml(h.date || '') + '</span>' +
-                    '<span class="action">' + escapeHtml(h.action || '') + '</span>' +
-                    '<span class="status-tag status-' + (h.status || 'closed') + '">' + escapeHtml(h.status || 'closed') + '</span>' +
-                '</div>'
-            ).join('') : '<div style="color:#999;font-size:14px;">No resolution history recorded.</div>';
-
-            document.getElementById('detailContent').className = '';
-            document.getElementById('detailContent').innerHTML =
-                '<div class="detail-header">' +
-                    '<button class="back-btn" onclick="goBack()">' +
-                        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">' +
-                            '<path d="M19 12H5M12 19l-7-7 7-7"/>' +
-                        '</svg>' +
-                        'Back to Employees' +
-                    '</button>' +
-                    '<h2>' + escapeHtml(employee.nom || '') + ' ' + escapeHtml(employee.prenoms || '') + '</h2>' +
-                    '<div class="sub">' + escapeHtml(employee.matricule || '') + ' &middot; ' + escapeHtml(employee.poste || '') + ' &middot; ' + escapeHtml(employee.categoriePro || '') + '</div>' +
-                '</div>' +
-                '<div class="detail-body">' +
-                    '<div class="detail-section">' +
-                        '<h3>Leave Balance</h3>' +
-                        '<div class="info-item">' +
-                            '<div class="label">Total Leave Days</div>' +
-                            '<div class="value">' + (employee.leaveBalance || 0) + ' days</div>' +
-                        '</div>' +
-                    '</div>' +
-                    '<div class="detail-section">' +
-                        '<h3>Absence Records</h3>' +
-                        '<div id="absenceList"></div>' +
-                    '</div>' +
-                    '<div class="detail-section">' +
-                        '<h3>Performance Complaints</h3>' +
-                        '<div id="complaintList"></div>' +
-                    '</div>' +
-                    '<div class="detail-section">' +
-                        '<h3>Contracts & Purchase Orders</h3>' +
-                        contractsHtml +
-                    '</div>' +
-                    '<div class="detail-section">' +
-                        '<h3>Resolution History</h3>' +
-                        historyHtml +
-                    '</div>' +
+            const absencesHtml = absences.length ? absences.map(a => {
+                return '<div class="absence-card">' +
+                    '<div class="absence-type">' + escapeHtml(a.absenceType || a.absence_type || 'Absence') + '</div>' +
+                    '<div class="absence-details">' + escapeHtml(a.startDate || a.start_date || 'Date not specified') + ' - ' + escapeHtml(a.endDate || a.end_date || 'Ongoing') + '</div>' +
                 '</div>';
+            }).join('') : '<div class="detail-empty"><p>No absence records found.</p></div>';
+
+            const complaintsHtml = complaints.length ? complaints.map(c => {
+                return '<div class="complaint-card">' +
+                    '<div class="complaint-type">' + escapeHtml(c.category || c.category || 'Performance Complaint') + '</div>' +
+                    '<div class="complaint-details">' + escapeHtml(c.description || 'No description provided') + '</div>' +
+                    '<span class="complaint-card complaint-status status-' + (c.status || 'received') + '">' + escapeHtml(c.status || 'Received') + '</span>' +
+                '</div>';
+            }).join('') : '<div class="detail-empty"><p>No performance complaints found.</p></div>';
+
+            const employeeInfoHtml = `
+                <div class="detail-section">
+                    <h3>Employee Information</h3>
+                    <div class="info-grid">
+                        <div class="info-item">
+                            <div class="label">Matricule</div>
+                            <div class="value">${escapeHtml(employee.matricule || 'N/A')}</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="label">Full Name</div>
+                            <div class="value">${escapeHtml(employee.nom || '')} ${escapeHtml(employee.prenoms || '')}</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="label">Position</div>
+                            <div class="value">${escapeHtml(employee.poste || 'N/A')}</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="label">Category</div>
+                            <div class="value">${escapeHtml(employee.categoriePro || 'N/A')}</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="label">Site</div>
+                            <div class="value">${escapeHtml(employee.site || 'N/A')}</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="label">Contract Type</div>
+                            <div class="value">${escapeHtml(employee.typeContrat || 'N/A')}</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            const contractsSectionHtml = `
+                <div class="detail-section">
+                    <h3>Contracts & Purchase Orders</h3>
+                    ${contractsHtml || '<div class="detail-empty"><p>No contracts found for this employee.</p></div>'}
+                </div>
+            `;
+
+            const absencesSectionHtml = `
+                <div class="detail-section">
+                    <h3>Absence Records</h3>
+                    ${absencesHtml}
+                </div>
+            `;
+
+            const complaintsSectionHtml = `
+                <div class="detail-section">
+                    <h3>Performance Complaints</h3>
+                    ${complaintsHtml}
+                </div>
+            `;
+
+            const leaveBalanceHtml = `
+                <div class="detail-section">
+                    <h3>Leave Balance</h3>
+                    <div class="info-item">
+                        <div class="label">Total Leave Balance</div>
+                        <div class="value" style="font-size: 24px; color: #2e7d32;">${employee.leaveBalance || 0} days</div>
+                    </div>
+                </div>
+            `;
+
+            document.getElementById('detailContent').innerHTML = `
+                <div class="detail-header">
+                    <button class="back-btn" onclick="goBack()">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M19 12H5M12 19l-7-7 7-7"/>
+                        </svg>
+                        Back
+                    </button>
+                    <div>
+                        <h2>${escapeHtml(employee.nom || '')} ${escapeHtml(employee.prenoms || '')}</h2>
+                        <div class="sub">${escapeHtml(employee.matricule || '')} - ${escapeHtml(employee.poste || '')}</div>
+                    </div>
+                </div>
+                <div class="detail-body">
+                    ${employeeInfoHtml}
+                    ${leaveBalanceHtml}
+                    ${absencesSectionHtml}
+                    ${complaintsSectionHtml}
+                    ${contractsSectionHtml}
+                </div>
+            `;
         }
 
         function goBack() {
             selectedEmployeeId = null;
-            renderEmployeeList(getFilteredEmployees());
-            document.getElementById('detailContent').className = 'detail-empty';
             document.getElementById('detailContent').innerHTML = '<p>Select an employee to view their status, complaints, leave balance, and resolution history.</p>';
+            renderEmployeeList(getFilteredEmployees());
         }
 
-        async function fetchEmployeeDetails(id) {
-            try {
-                const res = await fetchJson('/api/employees/' + id + '/details');
-                if (!res.success) {
-                    throw new Error(res.error || 'Failed to fetch employee details');
-                }
-                const data = res.data;
-                const employee = data.employee;
+        // Add event listeners to dropdowns
+        document.getElementById('poSelect').addEventListener('change', function() {
+            renderEmployeeList(getFilteredEmployees());
+        });
 
-                // Render absence records
-                const absenceList = document.getElementById('absenceList');
-                if (data.absences && data.absences.length > 0) {
-                    absenceList.innerHTML = data.absences.map(a =>
-                        '<div class="absence-card">' +
-                            '<div class="absence-type">' + escapeHtml(a.absenceType || a.type || 'Absence') + '</div>' +
-                            '<div class="absence-details">' +
-                                escapeHtml(a.startDate || a.start_date || '') + ' to ' + escapeHtml(a.endDate || a.end_date || '') +
-                                (a.reason ? ' &middot; ' + escapeHtml(a.reason) : '') +
-                            '</div>' +
-                        '</div>'
-                    ).join('');
-                } else {
-                    absenceList.innerHTML = '<div style="color:#999;font-size:14px;">No absence records found.</div>';
-                }
+        document.getElementById('contractSelect').addEventListener('change', function() {
+            renderEmployeeList(getFilteredEmployees());
+        });
 
-                // Render complaints
-                const complaintList = document.getElementById('complaintList');
-                if (data.complaints && data.complaints.length > 0) {
-                    complaintList.innerHTML = data.complaints.map(c =>
-                        '<div class="complaint-card">' +
-                            '<div class="complaint-type">' + escapeHtml(c.category || c.type || 'Complaint') + '</div>' +
-                            '<div class="complaint-details">' +
-                                escapeHtml(c.description || '') +
-                            '</div>' +
-                            '<div class="complaint-status status-' + (c.status || 'received').toLowerCase() + '">' +
-                                escapeHtml(c.status || 'Received') +
-                            '</div>' +
-                        '</div>'
-                    ).join('');
-                } else {
-                    complaintList.innerHTML = '<div style="color:#999;font-size:14px;">No performance complaints found.</div>';
-                }
-            } catch (error) {
-                document.getElementById('absenceList').innerHTML = '<div style="color:#999;font-size:14px;">Error loading absence records: ' + escapeHtml(error.message) + '</div>';
-                document.getElementById('complaintList').innerHTML = '<div style="color:#999;font-size:14px;">Error loading complaints: ' + escapeHtml(error.message) + '</div>';
-            }
-        }
-
-        function escapeHtml(text) {
-            if (!text) return '';
-            const div = document.createElement('div');
-            div.textContent = text;
-            return div.innerHTML;
-        }
+        document.getElementById('employeeSelect').addEventListener('change', function() {
+            renderEmployeeList(getFilteredEmployees());
+        });
 
         // Initialize
         fetchAll();
