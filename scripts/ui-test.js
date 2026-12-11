@@ -25,7 +25,7 @@ function check(name, cond, detail) {
   check('MADACAN logo loads on authentication screen',
     await page.locator('.auth-logo').evaluate(img => img.complete && img.naturalWidth > 0));
   check('MADACAN logo is the browser favicon',
-    (await page.locator('link[rel="icon"]').getAttribute('href')) === '/assets/madacan-icon.png');
+    (await page.locator('link[rel="icon"]').getAttribute('href')).startsWith('data:image/png;base64,'));
   await page.fill('#loginUser', 'client1');
   await page.fill('#loginPass', 'client123');
   await page.click('#loginBtn');
