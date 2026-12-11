@@ -33,6 +33,10 @@ function check(name, cond, detail) {
   check('client can log in', true);
   check('MADACAN logo loads in application header',
     await page.locator('.brand-logo').evaluate(img => img.complete && img.naturalWidth > 0));
+  check('contract value column is hidden',
+    (await page.getByRole('columnheader', { name: 'Value', exact: true }).count()) === 0);
+  check('PO amount column is hidden',
+    (await page.getByRole('columnheader', { name: 'Amount', exact: true }).count()) === 0);
 
   // 2. profile
   const name = await page.textContent('#profileName');
@@ -46,13 +50,13 @@ function check(name, cond, detail) {
   const cRowsBefore = await page.locator('#contractsBody tr').count();
   await page.click('button:has-text("+ Add Contract")');
   await page.waitForSelector('#modalBackdrop:not(.hidden)');
+  check('contract value and currency fields are hidden', (await page.locator('#fVal, #fCur').count()) === 0);
   await page.fill('#fNum', 'UI-C-2026-001');
   await page.fill('#fType', 'UI Test Contract');
   await page.fill('#fClient', 'UI Client Co');
   await page.selectOption('#fEmp', { label: 'Kwame Mensah' });
   await page.fill('#fStart', '2026-01-01');
   await page.fill('#fEnd', '2026-06-30');
-  await page.fill('#fVal', '7777');
   await page.selectOption('#fStatus', 'active');
   await page.click('#modalSave');
   await page.waitForFunction(() => document.getElementById('modalBackdrop').classList.contains('hidden'), null, { timeout: 8000 });
@@ -60,13 +64,12 @@ function check(name, cond, detail) {
     n => document.querySelectorAll('#contractsBody tr').length >= n,
     cRowsBefore + 1, { timeout: 8000 });
   const rowText = await page.locator('#contractsBody tr').first().textContent();
-  check('contract added via UI', rowText.includes('UI-C-2026-001') && rowText.includes('7,777'), rowText);
+  check('contract added via UI', rowText.includes('UI-C-2026-001'), rowText);
 
   // edit it
   await page.locator('#contractsBody tr').first().locator('button:has-text("Edit")').click();
   await page.waitForSelector('#modalBackdrop:not(.hidden)');
   await page.fill('#fNum', 'UI-C-2026-001-EDIT');
-  await page.fill('#fVal', '8888');
   await page.click('#modalSave');
   await page.waitForFunction(() => document.getElementById('modalBackdrop').classList.contains('hidden'), null, { timeout: 8000 });
   await page.waitForFunction(
@@ -78,10 +81,10 @@ function check(name, cond, detail) {
   const poRowsBefore = await page.locator('#poBody tr').count();
   await page.click('button:has-text("+ Add PO")');
   await page.waitForSelector('#modalBackdrop:not(.hidden)');
+  check('PO amount and currency fields are hidden', (await page.locator('#pAmount, #pCur').count()) === 0);
   await page.selectOption('#pContract', { label: 'UI-C-2026-001-EDIT' });
   await page.fill('#pNum', 'UI-PO-2026-001');
   await page.fill('#pDesc', 'PO from UI test');
-  await page.fill('#pAmount', '555');
   await page.fill('#pDate', '2026-02-02');
   await page.click('#modalSave');
   await page.waitForFunction(() => document.getElementById('modalBackdrop').classList.contains('hidden'), null, { timeout: 8000 });
@@ -93,11 +96,11 @@ function check(name, cond, detail) {
   // edit the PO
   await page.locator('#poBody tr').first().locator('button:has-text("Edit")').click();
   await page.waitForSelector('#modalBackdrop:not(.hidden)');
-  await page.fill('#pAmount', '666');
+  await page.fill('#pDesc', 'PO from UI test edited');
   await page.click('#modalSave');
   await page.waitForFunction(() => document.getElementById('modalBackdrop').classList.contains('hidden'), null, { timeout: 8000 });
   await page.waitForFunction(
-    () => document.querySelector('#poBody tr').textContent.includes('666'), null, { timeout: 8000 });
+    () => document.querySelector('#poBody tr').textContent.includes('PO from UI test edited'), null, { timeout: 8000 });
   check('PO edited via UI', true);
 
   // delete the PO (accept confirm dialog)
