@@ -4,7 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Madacan Client Portal</title>
-<link rel="icon" href="data:,">
+<link rel="icon" type="image/png" href="/assets/madacan-icon.png">
+<link rel="apple-touch-icon" href="/assets/madacan-icon.png">
 <style>
 * { margin: 0; padding: 0; box-sizing: border-box; }
 body {
@@ -22,6 +23,8 @@ a { color: #5b6ee0; }
   padding: 36px; box-shadow: 0 10px 30px rgba(0,0,0,0.25);
 }
 .login-card h1 { font-size: 24px; margin-bottom: 4px; }
+.auth-logo { display: block; width: 116px; height: auto; margin: 0 auto 14px; }
+.login-card h1, .login-card .sub { text-align: center; }
 .login-card .sub { color: #777; font-size: 14px; margin-bottom: 22px; }
 .field { margin-bottom: 14px; }
 .field label { display: block; font-size: 13px; font-weight: 600; color: #555; margin-bottom: 6px; }
@@ -50,7 +53,8 @@ a { color: #5b6ee0; }
 /* ---------- app shell ---------- */
 .topbar { background: rgba(0,0,0,0.18); backdrop-filter: blur(6px); padding: 12px 20px; }
 .topbar-inner { max-width: 1280px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
-.brand { color: white; font-weight: 700; font-size: 18px; letter-spacing: .3px; }
+.brand { display: flex; align-items: center; gap: 12px; color: white; font-weight: 700; font-size: 18px; letter-spacing: .3px; }
+.brand-logo { display: block; width: 76px; height: 76px; object-fit: contain; background: white; border-radius: 8px; }
 .topbar-right { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .profile-chip {
   background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.25);
@@ -180,6 +184,7 @@ table.data tr:hover td { background: #fafbff; }
 <!-- ================= AUTH ================= -->
 <div id="loginView" class="login-wrap">
   <div class="login-card">
+    <img class="auth-logo" src="/assets/madacan-original.png" alt="MADACAN SARL">
     <h1>Madacan Client Portal</h1>
     <p class="sub" id="authSubtitle">Sign in with your company client account.</p>
     <div id="loginError" class="form-error hidden" role="alert"></div>
@@ -216,7 +221,7 @@ table.data tr:hover td { background: #fafbff; }
 <div id="appView" class="hidden">
   <div class="topbar">
     <div class="topbar-inner">
-      <div class="brand">Madacan Client Portal</div>
+      <div class="brand"><img class="brand-logo" src="/assets/madacan-original.png" alt="MADACAN SARL"><span>Client Portal</span></div>
       <div class="topbar-right">
         <div class="profile-chip">
           <div class="who" id="profileName">—</div>

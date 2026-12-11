@@ -22,11 +22,17 @@ function check(name, cond, detail) {
 
   // 1. login page
   await page.goto(BASE);
+  check('MADACAN logo loads on authentication screen',
+    await page.locator('.auth-logo').evaluate(img => img.complete && img.naturalWidth > 0));
+  check('MADACAN logo is the browser favicon',
+    (await page.locator('link[rel="icon"]').getAttribute('href')) === '/assets/madacan-icon.png');
   await page.fill('#loginUser', 'client1');
   await page.fill('#loginPass', 'client123');
   await page.click('#loginBtn');
   await page.waitForSelector('#appView:not(.hidden)', { timeout: 8000 });
   check('client can log in', true);
+  check('MADACAN logo loads in application header',
+    await page.locator('.brand-logo').evaluate(img => img.complete && img.naturalWidth > 0));
 
   // 2. profile
   const name = await page.textContent('#profileName');
