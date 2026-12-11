@@ -5,9 +5,9 @@ their own company's contracts, purchase orders, employees, leave and complaints.
 
 ## Features
 
-- **Authentication for company clients** — login with username/password
-  (scrypt-hashed), session tokens, and a client profile showing
-  **full name, position and company**.
+- **Authentication for company clients** — signup and login with
+  username/password (scrypt-hashed), session tokens, and a client profile showing
+  **full name, position and company**. Signup creates a separate company workspace.
 - **Strict data isolation** — every query is scoped by `company_id`; a client
   can only see and modify data belonging to their own company.
 - **Editable contracts** — clients can add, edit and delete contracts.
@@ -53,12 +53,26 @@ TURSO_DATABASE_URL=libsql://your-database-name
 TURSO_AUTH_TOKEN=your-auth-token-here
 ```
 
+## Tests
+
+With the server running on port 3000 and a fresh local database:
+
+```bash
+npm run test:api
+npx playwright install chromium
+npm run test:ui
+```
+
+Set `CHROMIUM_PATH` to use an existing Chromium binary and `BASE_URL` to test a
+non-default server URL.
+
 ## API
 
 All data endpoints require `Authorization: Bearer <token>` and only return the
 client's own company data.
 
 ### Auth
+- `POST /api/auth/signup` — `{ username, password, full_name, position, company }` → 201 + token + profile
 - `POST /api/auth/login` — `{ username, password }` → token + profile
 - `GET  /api/auth/me` — current profile (full name, position, company)
 - `POST /api/auth/logout`

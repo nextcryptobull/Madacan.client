@@ -4,7 +4,7 @@
  */
 const express = require('express');
 const db = require('./db');
-const { verifyPassword, createSession, requireClient } = require('./auth');
+const { verifyPassword, createSession, registerClient, requireClient } = require('./auth');
 const store = require('./store');
 
 const router = express.Router();
@@ -27,6 +27,37 @@ function wrap(fn) {
 }
 
 // ------------------------------------------------------------ auth
+
+router.post('/auth/signup', wrap(async (req, res) => {
+  const body = req.body || {};
+  const data = {
+    username: String(body.username || '').trim(),
+    password: String(body.password || ''),
+    full_name: String(body.full_name || '').trim(),
+    position: String(body.position || '').trim(),
+    company: String(body.company || body.company_name || '').trim()
+  };
+  if (!/^[A-Za-z0-9._-]{3,64}$/.test(data.username)) {
+    return fail(res, 400, 'Username must be 3-64 characters using letters, numbers, dots, underscores or hyphens');
+  }
+  if (data.password.length < 8 || data.password.length > 128) {
+    return fail(res, 400, 'Password must be between 8 and 128 characters');
+  }
+  if (!data.full_name || data.full_name.length > 120) return fail(res, 400, 'Full name is required (maximum 120 characters)');
+  if (!data.position || data.position.length > 120) return fail(res, 400, 'Position is required (maximum 120 characters)');
+  if (!data.company || data.company.length > 160) return fail(res, 400, 'Company is required (maximum 160 characters)');
+
+  try {
+    const account = await registerClient(db.getDb(), data);
+    const token = await createSession(db.run, db.query, account.user.id);
+    res.status(201).json({ success: true, data: { token, ...account } });
+  } catch (err) {
+    if (/UNIQUE constraint failed/i.test(err.message || '')) {
+      return fail(res, 409, 'That username or company is already registered');
+    }
+    throw err;
+  }
+}));
 
 router.post('/auth/login', wrap(async (req, res) => {
   const { username, password } = req.body || {};

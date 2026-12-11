@@ -5,9 +5,9 @@
  * Prerequisites: server running on localhost:3000 with a fresh seed.
  * Run: node scripts/ui-test.js
  */
-const { chromium } = require('/home/z/.npm-global/lib/node_modules/playwright');
+const { chromium } = require('playwright');
 
-const BASE = 'http://localhost:3000';
+const BASE = process.env.BASE_URL || 'http://localhost:3000';
 let passed = 0, failed = 0;
 function check(name, cond, detail) {
   if (cond) { passed++; console.log('  PASS  ' + name); }
@@ -15,7 +15,7 @@ function check(name, cond, detail) {
 }
 
 (async () => {
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   page.on('pageerror', err => console.log('  [pageerror] ' + err.message));
   page.on('console', msg => { if (msg.type() === 'error') console.log('  [console.error] ' + msg.text()); });
@@ -200,6 +200,27 @@ function check(name, cond, detail) {
   await page.click('.btn-logout');
   await page.waitForSelector('#loginView:not(.hidden)', { timeout: 8000 });
   check('logout returns to login', true);
+
+  // 9. signup creates a company account and signs the client in
+  await page.click('#authSwitchBtn');
+  await page.waitForSelector('#signupForm:not(.hidden)');
+  const suffix = Date.now();
+  await page.fill('#signupName', 'UI Signup Client');
+  await page.fill('#signupPosition', 'Operations Director');
+  await page.fill('#signupCompany', 'UI Signup Company ' + suffix);
+  await page.fill('#signupUser', 'uisignup' + suffix);
+  await page.fill('#signupPass', 'securepass123');
+  await page.fill('#signupConfirm', 'securepass123');
+  await page.click('#signupBtn');
+  await page.waitForSelector('#appView:not(.hidden)', { timeout: 8000 });
+  check('client can sign up through UI', (await page.textContent('#profileName')).trim() === 'UI Signup Client');
+  check('signup profile includes position and company',
+    (await page.textContent('#profileRole')).includes('Operations Director') &&
+    (await page.textContent('#profileRole')).includes('UI Signup Company ' + suffix));
+  await page.click('#tabEmployees');
+  check('new company employee list is isolated and empty',
+    (await page.locator('#employeeList .emp-item').count()) === 0 &&
+    (await page.textContent('#employeeList')).includes('No employees found'));
 
   console.log('\n========================');
   console.log('UI PASSED: ' + passed + '   FAILED: ' + failed);

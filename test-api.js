@@ -34,7 +34,27 @@ async function main() {
 
   // 1. login
   console.log('[1] Authentication');
-  let r = await j('POST', '/api/auth/login', { username: 'client1', password: 'wrong' });
+  const suffix = Date.now();
+  const signup = {
+    username: 'newclient' + suffix, password: 'securepass123', full_name: 'Test Client',
+    position: 'Managing Director', company: 'Test Company ' + suffix
+  };
+  let r = await j('POST', '/api/auth/signup', { ...signup, password: 'short' });
+  check('weak signup password is rejected', r.status === 400);
+  r = await j('POST', '/api/auth/signup', signup);
+  check('new company client can sign up', r.status === 201 && !!r.json.data.token);
+  const newToken = r.json.data.token;
+  check('signup returns complete client profile',
+    r.json.data.user.full_name === signup.full_name && r.json.data.user.position === signup.position && r.json.data.company.name === signup.company);
+  r = await j('POST', '/api/auth/signup', { ...signup, company: 'Another Company ' + suffix });
+  check('duplicate username is rejected', r.status === 409);
+  r = await j('GET', '/api/dashboard', null, newToken);
+  check('new company starts with isolated empty data',
+    r.status === 200 && r.json.data.employees.length === 0 && r.json.data.contracts.length === 0);
+  r = await j('POST', '/api/auth/login', { username: signup.username, password: signup.password });
+  check('new client can log in after signup', r.status === 200 && !!r.json.data.token);
+
+  r = await j('POST', '/api/auth/login', { username: 'client1', password: 'wrong' });
   check('wrong password is rejected', r.status === 401);
   r = await j('POST', '/api/auth/login', { username: 'client1', password: 'client123' });
   check('client can log in', r.status === 200 && r.json.success && r.json.data.token);

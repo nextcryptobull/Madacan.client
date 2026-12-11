@@ -39,6 +39,34 @@ async function createSession(run, query, userId) {
   return token;
 }
 
+/** Create a company and its first client user as one atomic operation. */
+async function registerClient(db, data) {
+  const tx = await db.transaction('write');
+  try {
+    const company = await tx.execute({
+      sql: 'INSERT INTO companies (name) VALUES (?)',
+      args: [data.company]
+    });
+    const companyId = Number(company.lastInsertRowid);
+    const user = await tx.execute({
+      sql: `INSERT INTO client_users (username, password_hash, full_name, position, company_id)
+            VALUES (?,?,?,?,?)`,
+      args: [data.username, hashPassword(data.password), data.full_name, data.position, companyId]
+    });
+    await tx.commit();
+    return {
+      user: {
+        id: Number(user.lastInsertRowid), username: data.username,
+        full_name: data.full_name, position: data.position, role: 'client'
+      },
+      company: { id: companyId, name: data.company }
+    };
+  } catch (err) {
+    await tx.rollback();
+    throw err;
+  }
+}
+
 /** Resolve a bearer token to { user, company } or null. */
 async function resolveSession(query, token) {
   if (!token) return null;
@@ -90,4 +118,4 @@ function requireClient(req, res, next) {
     });
 }
 
-module.exports = { hashPassword, verifyPassword, createSession, resolveSession, requireClient, setRun };
+module.exports = { hashPassword, verifyPassword, createSession, registerClient, resolveSession, requireClient, setRun };
