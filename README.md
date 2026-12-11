@@ -1,152 +1,121 @@
 # Madacan Client
 
-A client application for Madacan HR services with comprehensive employee interaction management.
+Company client portal for Madacan HR services: authenticated clients manage
+their own company's contracts, purchase orders, employees, leave and complaints.
 
 ## Features
 
-- REST API server
-- Health check endpoints
-- Employee reporting system for HR issues
-- HR ticket management system
-- Configurable environment variables
-- Modular structure for easy extension
+- **Authentication for company clients** — login with username/password
+  (scrypt-hashed), session tokens, and a client profile showing
+  **full name, position and company**.
+- **Strict data isolation** — every query is scoped by `company_id`; a client
+  can only see and modify data belonging to their own company.
+- **Editable contracts** — clients can add, edit and delete contracts.
+- **Editable purchase orders** — clients can add, edit and delete POs
+  (each PO belongs to one of their contracts).
+- **Employee information** — for every employee: employee information,
+  leave balance, an **Add Leave** button, the complaints list and an
+  **Add Complaint** button.
+- **Leave functionality** — adding leave records it as *approved*, adjusts the
+  employee's leave balance immediately, and **automatically creates an HR
+  ticket** asking HR to recognize and register the approved leave for balance
+  adjustment.
+- **Employee selection & navigation** — an employee dropdown opens the
+  selected employee's Employee Info; a **Back to List** button returns to the
+  list and always restores the left-side employee list.
 
-## Getting Started
+## Demo accounts
 
-1. Install dependencies:
-   ```bash
-   npm install
-   ```
+| Username | Password   | Full name     | Position              | Company             |
+| -------- | ---------- | ------------- | --------------------- | ------------------- |
+| client1  | client123  | Amira Hassan  | Operations Manager    | Madacan Group       |
+| client2  | client123  | Daniel Okafor | Procurement Lead      | Acme Industries      |
+| client3  | client123  | Sofia Reyes   | HR Business Partner   | Northwind Logistics  |
 
-2. Start the server:
-   ```bash
-   npm start
-   ```
+## Getting started
 
-3. For development with auto-reload:
-   ```bash
-   npm run dev
-   ```
-
-## API Endpoints
-
-### Health & Status
-- `GET /health` - Health check
-- `GET /api/status` - Service status
-
-### Employee Reporting Endpoints
-
-**Leave & Permission Requests**
-- `POST /api/leave-request` - Submit leave/permission request
-  ```json
-  {
-    "employeeName": "John Doe",
-    "employeeId": "EMP001",
-    "leaveType": "annual",
-    "startDate": "2024-01-15",
-    "endDate": "2024-01-20",
-    "reason": "Family vacation"
-  }
-  ```
-
-**Contract End Notifications**
-- `POST /api/contract-end` - Notify about contract end
-  ```json
-  {
-    "employeeName": "Jane Smith",
-    "employeeId": "EMP002",
-    "contractEndDate": "2024-03-31",
-    "reason": "Contract completion",
-    "notes": "Performance review completed"
-  }
-  ```
-
-**Demerit Points Reports**
-- `POST /api/demerit-points` - Report demerit points
-  ```json
-  {
-    "employeeName": "Bob Johnson",
-    "employeeId": "EMP003",
-    "points": 5,
-    "violationType": "tardiness",
-    "description": "Arrived late 3 times in a week",
-    "reportedBy": "manager"
-  }
-  ```
-
-**Absence Reports**
-- `POST /api/absence` - Report absence
-  ```json
-  {
-    "employeeName": "Alice Brown",
-    "employeeId": "EMP004",
-    "absenceType": "sick",
-    "startDate": "2024-01-10",
-    "endDate": "2024-01-12",
-    "reason": "Medical leave",
-    "isExcused": true
-  }
-  ```
-
-**Behavior Reports**
-- `POST /api/behavior-report` - Report behavioral issues
-  ```json
-  {
-    "employeeName": "Charlie Wilson",
-    "employeeId": "EMP005",
-    "behaviorType": "late",
-    "description": "Consistently late for morning shifts",
-    "severity": "medium",
-    "reportedBy": "supervisor"
-  }
-  ```
-
-### HR Management Endpoints
-
-**Ticket Management**
-- `GET /api/hr/tickets` - Get all open tickets
-- `GET /api/hr/tickets/all` - Get all tickets (including closed)
-- `GET /api/hr/tickets/:id` - Get specific ticket by ID
-- `PUT /api/hr/tickets/:id` - Update ticket status and action
-- `PATCH /api/hr/tickets/:id/close` - Close a ticket
-- `DELETE /api/hr/tickets/:id` - Delete a ticket
-- `GET /api/hr/tickets/stats` - Get ticket statistics
-
-**HR Action Example**
-```json
-{
-  "status": "in_progress",
-  "actionTaken": "Scheduled meeting with employee",
-  "notes": "Discussion about performance improvement plan"
-}
+```bash
+npm install
+npm start        # http://localhost:3000
 ```
 
-## Environment Variables
+Without Turso credentials the app uses a local SQLite file (`data/madacan-client.db`)
+and seeds it automatically on first start.
 
-Create a `.env` file in the root directory:
+## Environment variables
+
+Copy `.env.example` to `.env`:
 
 ```
 PORT=3000
+# Optional – remote Turso database (falls back to a local SQLite file)
+TURSO_DATABASE_URL=libsql://your-database-name
+TURSO_AUTH_TOKEN=your-auth-token-here
 ```
 
-## Ticket Flow
+## API
 
-1. **Employee submits report** → Creates open ticket
-2. **HR views tickets** → Can see all open issues
-3. **HR takes action** → Updates ticket status and notes
-4. **HR resolves issue** → Closes ticket
+All data endpoints require `Authorization: Bearer <token>` and only return the
+client's own company data.
 
-## Data Structure
+### Auth
+- `POST /api/auth/login` — `{ username, password }` → token + profile
+- `GET  /api/auth/me` — current profile (full name, position, company)
+- `POST /api/auth/logout`
 
-Each ticket contains:
-- `id`: Unique identifier
-- `type`: Ticket type (leave_permission, contract_end, demerit_points, absence, behavior_report)
-- `employeeName`: Employee name
-- `employeeId`: Employee ID
-- `status`: open, in_progress, closed
-- `createdAt`: Creation timestamp
-- `updatedAt`: Last update timestamp
-- Type-specific fields based on ticket type
+### Dashboard
+- `GET /api/dashboard` — employees, contracts, POs and HR tickets in one call
+
+### Employees
+- `GET  /api/employees` — list for the client's company
+- `GET  /api/employees/:id` — employee info + leave balance + complaints + leave records
+
+### Contracts (full CRUD)
+- `GET    /api/contracts`
+- `POST   /api/contracts` — `{ contract_number, contract_type, client_name, employee_id, start_date, end_date, value_amount, currency, status, notes }`
+- `PUT    /api/contracts/:id`
+- `DELETE /api/contracts/:id` (deletes the contract's POs too)
+
+### Purchase orders (full CRUD)
+- `GET    /api/purchase-orders`
+- `POST   /api/purchase-orders` — `{ contract_id, po_number, description, amount, currency, order_date, status }`
+- `PUT    /api/purchase-orders/:id`
+- `DELETE /api/purchase-orders/:id`
+
+### Leave
+- `GET  /api/employees/:id/leaves` — leave records + current balance
+- `POST /api/employees/:id/leaves` — `{ leave_type, start_date, end_date, days?, reason? }`
+  Creates the leave as **approved**, increases `used_days`, and opens an HR
+  ticket titled *"Leave approved – recognize and register for balance adjustment"*.
+
+### Complaints
+- `GET  /api/employees/:id/complaints`
+- `POST /api/employees/:id/complaints` — `{ complaint_type, description, severity }`
+
+### HR tickets
+- `GET    /api/hr/tickets`
+- `PATCH  /api/hr/tickets/:id` — `{ status }` (e.g. close a ticket)
+- `DELETE /api/hr/tickets/:id`
+
+### Diagnostics
+- `GET /health`, `GET /api/status`, `GET /api/db-status`
+
+## Data model
+
+companies, client_users, client_sessions, employees, contracts,
+purchase_orders, leave_balances, leaves, complaints, hr_tickets — all
+company-owned rows carry `company_id` for isolation.
+
+Data from previous versions of this app (`Employee`, `JobOffer`,
+`purchase_orders` legacy tables) is adopted into *Madacan Group* on startup.
+
+## Ticket flow for leave
+
+1. Client opens an employee → **+ Add Leave** → submits.
+2. Leave is stored with status `approved`; the employee's `used_days` rises.
+3. An HR ticket of type `leave_registration` is created automatically:
+   *"Leave approved – recognize and register for balance adjustment"*.
+4. HR sees the ticket in the HR Tickets tab, registers it and closes it.
 
 ## License
 

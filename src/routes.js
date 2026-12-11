@@ -1,0 +1,194 @@
+/**
+ * All API routes. Every data endpoint requires a client session and scopes
+ * queries to the client's own company (data isolation between companies).
+ */
+const express = require('express');
+const db = require('./db');
+const { verifyPassword, createSession, requireClient } = require('./auth');
+const store = require('./store');
+
+const router = express.Router();
+
+function ok(res, data, extra) {
+  res.json({ success: true, data, ...(extra || {}) });
+}
+function fail(res, status, error) {
+  res.status(status).json({ success: false, error });
+}
+
+function wrap(fn) {
+  return (req, res, next) => {
+    Promise.resolve(fn(req, res, next)).catch(err => {
+      console.error('API error on', req.method, req.path, err.message);
+      if (err.status) return fail(res, err.status, err.message);
+      fail(res, 500, 'Internal server error');
+    });
+  };
+}
+
+// ------------------------------------------------------------ auth
+
+router.post('/auth/login', wrap(async (req, res) => {
+  const { username, password } = req.body || {};
+  if (!username || !password) return fail(res, 400, 'username and password are required');
+
+  const rows = await db.query(
+    `SELECT u.*, c.name AS company_name FROM client_users u
+       JOIN companies c ON c.id = u.company_id
+      WHERE u.username = ?`, [String(username).trim()]);
+  if (rows.length === 0) return fail(res, 401, 'Invalid username or password');
+
+  const user = rows[0];
+  if (!verifyPassword(password, user.password_hash)) return fail(res, 401, 'Invalid username or password');
+
+  const token = await createSession(db.run, db.query, user.id);
+  ok(res, {
+    token,
+    user: {
+      id: user.id, username: user.username, full_name: user.full_name,
+      position: user.position, role: user.role
+    },
+    company: { id: user.company_id, name: user.company_name }
+  });
+}));
+
+router.post('/auth/logout', requireClient, wrap(async (req, res) => {
+  const header = req.headers['authorization'] || '';
+  const token = header.slice(7);
+  await db.run('DELETE FROM client_sessions WHERE token = ?', [token]);
+  ok(res, { loggedOut: true });
+}));
+
+router.get('/auth/me', requireClient, wrap(async (req, res) => {
+  // Profile: full name, position and company of the logged-in client.
+  ok(res, {
+    user: req.user,
+    company: req.company
+  });
+}));
+
+// ------------------------------------------------------------ dashboard (scoped)
+
+router.get('/dashboard', requireClient, wrap(async (req, res) => {
+  const companyId = req.company.id;
+  const employees = await store.listEmployees(companyId);
+  const contracts = await store.listContracts(companyId);
+  const pos = await store.listPurchaseOrders(companyId);
+  const tickets = await store.listHrTickets(companyId);
+  ok(res, { employees, contracts, purchase_orders: pos, hr_tickets: tickets });
+}));
+
+// ------------------------------------------------------------ employees
+
+router.get('/employees', requireClient, wrap(async (req, res) => {
+  ok(res, await store.listEmployees(req.company.id));
+}));
+
+router.get('/employees/:id', requireClient, wrap(async (req, res) => {
+  const employee = await store.getEmployee(req.company.id, req.params.id);
+  if (!employee) return fail(res, 404, 'Employee not found for this company');
+  const leaves = await store.listLeaves(req.company.id, employee.id);
+  ok(res, { ...employee, leaves });
+}));
+
+// ------------------------------------------------------------ contracts (full CRUD)
+
+router.get('/contracts', requireClient, wrap(async (req, res) => {
+  ok(res, await store.listContracts(req.company.id));
+}));
+
+router.post('/contracts', requireClient, wrap(async (req, res) => {
+  const b = req.body || {};
+  if (!b.contract_number) return fail(res, 400, 'contract_number is required');
+  const contract = await store.createContract(req.company.id, b);
+  res.status(201).json({ success: true, data: contract });
+}));
+
+router.put('/contracts/:id', requireClient, wrap(async (req, res) => {
+  const contract = await store.updateContract(req.company.id, req.params.id, req.body || {});
+  if (!contract) return fail(res, 404, 'Contract not found for this company');
+  ok(res, contract);
+}));
+
+router.delete('/contracts/:id', requireClient, wrap(async (req, res) => {
+  const deleted = await store.deleteContract(req.company.id, req.params.id);
+  if (!deleted) return fail(res, 404, 'Contract not found for this company');
+  ok(res, { deleted: true });
+}));
+
+// ------------------------------------------------------------ purchase orders (full CRUD)
+
+router.get('/purchase-orders', requireClient, wrap(async (req, res) => {
+  ok(res, await store.listPurchaseOrders(req.company.id));
+}));
+
+router.post('/purchase-orders', requireClient, wrap(async (req, res) => {
+  const b = req.body || {};
+  if (!b.po_number) return fail(res, 400, 'po_number is required');
+  if (!b.contract_id) return fail(res, 400, 'contract_id is required');
+  const po = await store.createPurchaseOrder(req.company.id, b);
+  res.status(201).json({ success: true, data: po });
+}));
+
+router.put('/purchase-orders/:id', requireClient, wrap(async (req, res) => {
+  const po = await store.updatePurchaseOrder(req.company.id, req.params.id, req.body || {});
+  if (!po) return fail(res, 404, 'Purchase order not found for this company');
+  ok(res, po);
+}));
+
+router.delete('/purchase-orders/:id', requireClient, wrap(async (req, res) => {
+  const deleted = await store.deletePurchaseOrder(req.company.id, req.params.id);
+  if (!deleted) return fail(res, 404, 'Purchase order not found for this company');
+  ok(res, { deleted: true });
+}));
+
+// ------------------------------------------------------------ leaves
+
+router.get('/employees/:id/leaves', requireClient, wrap(async (req, res) => {
+  const employee = await store.getEmployee(req.company.id, req.params.id);
+  if (!employee) return fail(res, 404, 'Employee not found for this company');
+  ok(res, { leaves: await store.listLeaves(req.company.id, employee.id), leave_balance: employee.leave_balance });
+}));
+
+router.post('/employees/:id/leaves', requireClient, wrap(async (req, res) => {
+  const b = req.body || {};
+  if (!b.start_date || !b.end_date) return fail(res, 400, 'start_date and end_date are required');
+  const result = await store.createLeave(req.company.id, { ...b, employee_id: req.params.id });
+  const tickets = await store.listHrTickets(req.company.id);
+  res.status(201).json({ success: true, data: result, hr_tickets: tickets });
+}));
+
+// ------------------------------------------------------------ complaints
+
+router.get('/employees/:id/complaints', requireClient, wrap(async (req, res) => {
+  const employee = await store.getEmployee(req.company.id, req.params.id);
+  if (!employee) return fail(res, 404, 'Employee not found for this company');
+  ok(res, employee.complaints);
+}));
+
+router.post('/employees/:id/complaints', requireClient, wrap(async (req, res) => {
+  const b = req.body || {};
+  if (!b.description) return fail(res, 400, 'description is required');
+  const complaint = await store.createComplaint(req.company.id, { ...b, employee_id: req.params.id });
+  res.status(201).json({ success: true, data: complaint });
+}));
+
+// ------------------------------------------------------------ HR tickets
+
+router.get('/hr/tickets', requireClient, wrap(async (req, res) => {
+  ok(res, await store.listHrTickets(req.company.id));
+}));
+
+router.patch('/hr/tickets/:id', requireClient, wrap(async (req, res) => {
+  const ticket = await store.updateHrTicket(req.company.id, req.params.id, req.body || {});
+  if (!ticket) return fail(res, 404, 'Ticket not found for this company');
+  ok(res, ticket);
+}));
+
+router.delete('/hr/tickets/:id', requireClient, wrap(async (req, res) => {
+  const deleted = await store.deleteHrTicket(req.company.id, req.params.id);
+  if (!deleted) return fail(res, 404, 'Ticket not found for this company');
+  ok(res, { deleted: true });
+}));
+
+module.exports = router;

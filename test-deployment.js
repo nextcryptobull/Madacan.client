@@ -1,26 +1,18 @@
 // Test script to verify deployment
-const fetch = require('node-fetch');
-
 async function testDeployment() {
-  const baseUrl = 'https://madacan-client.vercel.app';
-  
+  const baseUrl = process.env.BASE_URL || 'https://madacan-client.vercel.app';
+  console.log('Testing deployment at ' + baseUrl);
   try {
-    console.log('Testing deployment...');
-    
-    // Test health endpoint
-    const healthResponse = await fetch(`${baseUrl}/health`);
-    const healthData = await healthResponse.json();
+    const health = await fetch(baseUrl + '/health');
+    const healthData = await health.json();
     console.log('Health check:', healthData);
-    
-    // Test status endpoint
-    const statusResponse = await fetch(`${baseUrl}/api/status`);
-    const statusData = await statusResponse.json();
+    const status = await fetch(baseUrl + '/api/status');
+    const statusData = await status.json();
     console.log('Status check:', statusData);
-    
-    console.log('✅ Deployment test passed!');
+    console.log('Deployment test passed!');
   } catch (error) {
-    console.error('❌ Deployment test failed:', error.message);
+    console.error('Deployment test failed:', error.message);
   }
 }
 
-test-deployment();
+testDeployment();

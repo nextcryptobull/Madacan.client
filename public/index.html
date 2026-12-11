@@ -1,514 +1,891 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Madacan Client Dashboard</title>
-    <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            min-height: 100vh;
-            padding: 20px;
-        }
-        .container { max-width: 1200px; margin: 0 auto; }
-        .header {
-            background: white;
-            padding: 20px 30px;
-            border-radius: 12px;
-            margin-bottom: 20px;
-            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
-        }
-        .header h1 { color: #333; font-size: 28px; }
-        .header p { color: #666; margin-top: 5px; }
-        .data-source {
-            display: inline-block;
-            padding: 4px 12px;
-            border-radius: 20px;
-            font-size: 12px;
-            font-weight: 600;
-            margin-top: 10px;
-        }
-        .source-turso { background: #e3f2fd; color: #1565c0; }
-        .source-memory { background: #fff3e0; color: #e65100; }
-        .filters {
-            background: white;
-            padding: 20px;
-            border-radius: 12px;
-            margin-bottom: 20px;
-            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
-            display: grid;
-            grid-template-columns: 1fr 1fr 1fr;
-            gap: 15px;
-        }
-        @media (max-width: 768px) { .filters { grid-template-columns: 1fr; } }
-        .form-group { display: flex; flex-direction: column; }
-        .form-group label { font-size: 13px; font-weight: 600; color: #555; margin-bottom: 6px; }
-        .form-group select {
-            padding: 10px 12px;
-            border: 1px solid #ddd;
-            border-radius: 8px;
-            font-size: 14px;
-            background: white;
-            cursor: pointer;
-        }
-        .form-group select:focus { outline: none; border-color: #667eea; }
-        .main-content { display: grid; grid-template-columns: 1fr 2fr; gap: 20px; }
-        @media (max-width: 768px) { .main-content { grid-template-columns: 1fr; } }
-        .employee-panel {
-            background: white;
-            border-radius: 12px;
-            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
-            overflow: hidden;
-        }
-        .panel-header {
-            padding: 15px 20px;
-            background: #f5f5f5;
-            border-bottom: 1px solid #ddd;
-            font-weight: 600;
-            color: #333;
-        }
-        .employee-list { max-height: 600px; overflow-y: auto; }
-        .employee-item {
-            padding: 15px 20px;
-            border-bottom: 1px solid #eee;
-            cursor: pointer;
-            transition: background 0.2s;
-        }
-        .employee-item:hover { background: #f0f4ff; }
-        .employee-item.selected { background: #e8eaff; border-left: 4px solid #667eea; }
-        .employee-item .name { font-weight: 600; color: #333; font-size: 15px; }
-        .employee-item .meta { color: #888; font-size: 13px; margin-top: 3px; }
-        .employee-item .badges { margin-top: 8px; display: flex; gap: 6px; flex-wrap: wrap; }
-        .badge { padding: 2px 8px; border-radius: 12px; font-size: 11px; font-weight: 600; }
-        .badge-complaints { background: #ffebee; color: #c62828; }
-        .badge-leave { background: #e8f5e9; color: #2e7d32; }
-        .badge-status-active { background: #e3f2fd; color: #1565c0; }
-        .badge-status-inactive { background: #ffebee; color: #c62828; }
-        .badge-status-archived { background: #f5f5f5; color: #757575; }
-        .detail-panel {
-            background: white;
-            border-radius: 12px;
-            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
-            overflow: hidden;
-        }
-        .detail-header {
-            padding: 20px;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            display: flex;
-            align-items: center;
-            gap: 15px;
-        }
-        .detail-header .back-btn {
-            background: rgba(255,255,255,0.2);
-            border: none;
-            color: white;
-            padding: 8px 16px;
-            border-radius: 6px;
-            cursor: pointer;
-            font-size: 14px;
-            font-weight: 600;
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            transition: background 0.2s;
-        }
-        .detail-header .back-btn:hover { background: rgba(255,255,255,0.3); }
-        .detail-header h2 { font-size: 22px; }
-        .detail-header .sub { opacity: 0.9; margin-top: 5px; font-size: 14px; }
-        .detail-body { padding: 20px; }
-        .detail-empty { padding: 60px 20px; text-align: center; color: #999; }
-        .detail-empty p { font-size: 16px; }
-        .detail-section { margin-bottom: 25px; }
-        .detail-section h3 {
-            font-size: 16px;
-            color: #333;
-            margin-bottom: 12px;
-            padding-bottom: 8px;
-            border-bottom: 2px solid #f0f0f0;
-        }
-        .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-        @media (max-width: 480px) { .info-grid { grid-template-columns: 1fr; } }
-        .info-item { background: #f9f9f9; padding: 12px; border-radius: 8px; }
-        .info-item .label { font-size: 12px; color: #888; margin-bottom: 4px; }
-        .info-item .value { font-size: 15px; font-weight: 600; color: #333; }
-        .contract-card {
-            background: #f5f7ff;
-            border: 1px solid #e0e6ff;
-            border-radius: 8px;
-            padding: 15px;
-            margin-bottom: 12px;
-        }
-        .contract-card .contract-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 10px;
-        }
-        .contract-card .contract-number { font-weight: 700; color: #333; font-size: 15px; }
-        .contract-card .po-list { margin-top: 10px; }
-        .po-item {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 8px 12px;
-            background: white;
-            border-radius: 6px;
-            margin-bottom: 6px;
-            font-size: 13px;
-            margin-left: 16px;
-        }
-        .po-item .po-number { font-weight: 600; color: #555; }
-        .po-item .po-amount { color: #2e7d32; font-weight: 600; }
-        .absence-card {
-            background: #fff8e1;
-            border: 1px solid #ffe082;
-            border-radius: 8px;
-            padding: 12px;
-            margin-bottom: 8px;
-        }
-        .absence-card .absence-type { font-weight: 600; color: #f57f17; font-size: 14px; }
-        .absence-card .absence-details { font-size: 13px; color: #666; margin-top: 4px; }
-        .complaint-card {
-            background: #ffebee;
-            border: 1px solid #ffcdd2;
-            border-radius: 8px;
-            padding: 12px;
-            margin-bottom: 8px;
-        }
-        .complaint-card .complaint-type { font-weight: 600; color: #c62828; font-size: 14px; }
-        .complaint-card .complaint-details { font-size: 13px; color: #666; margin-top: 4px; }
-        .complaint-card .complaint-status {
-            display: inline-block;
-            padding: 2px 8px;
-            border-radius: 12px;
-            font-size: 11px;
-            font-weight: 600;
-            margin-top: 6px;
-        }
-        .status-received { background: #e3f2fd; color: #1565c0; }
-        .status-pending { background: #fff3e0; color: #e65100; }
-        .status-resolved { background: #e8f5e9; color: #2e7d32; }
-        .loading { text-align: center; padding: 40px; color: #999; }
-        .spinner {
-            border: 3px solid #f0f0f0;
-            border-top: 3px solid #667eea;
-            border-radius: 50%;
-            width: 30px;
-            height: 30px;
-            animation: spin 1s linear infinite;
-            margin: 0 auto 10px;
-        }
-        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
-        .debug-box {
-            background: #fff8e1;
-            border: 1px solid #ffe082;
-            border-radius: 8px;
-            padding: 12px;
-            margin-top: 12px;
-            font-size: 12px;
-            color: #5d4037;
-            font-family: monospace;
-            white-space: pre-wrap;
-            word-break: break-all;
-            max-height: 200px;
-            overflow-y: auto;
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Madacan Client Portal</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  min-height: 100vh;
+  color: #333;
+}
+a { color: #5b6ee0; }
+
+/* ---------- login ---------- */
+.login-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
+.login-card {
+  background: white; width: 100%; max-width: 400px; border-radius: 14px;
+  padding: 36px; box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+}
+.login-card h1 { font-size: 24px; margin-bottom: 4px; }
+.login-card .sub { color: #777; font-size: 14px; margin-bottom: 22px; }
+.field { margin-bottom: 14px; }
+.field label { display: block; font-size: 13px; font-weight: 600; color: #555; margin-bottom: 6px; }
+.field input, .field select, .field textarea {
+  width: 100%; padding: 10px 12px; border: 1px solid #ddd; border-radius: 8px;
+  font-size: 14px; font-family: inherit; background: white;
+}
+.field input:focus, .field select:focus, .field textarea:focus { outline: none; border-color: #667eea; }
+.btn {
+  display: inline-block; border: none; cursor: pointer; font-weight: 600;
+  border-radius: 8px; font-size: 14px; padding: 10px 18px; font-family: inherit;
+  transition: filter .15s, background .15s;
+}
+.btn:hover { filter: brightness(0.95); }
+.btn-primary { background: #667eea; color: white; }
+.btn-success { background: #2e7d32; color: white; }
+.btn-danger { background: #c62828; color: white; }
+.btn-ghost { background: #f0f2ff; color: #4854c9; }
+.btn-sm { padding: 6px 12px; font-size: 12px; border-radius: 6px; }
+.btn-block { width: 100%; }
+.form-error { background: #ffebee; color: #c62828; border-radius: 8px; padding: 10px 12px; font-size: 13px; margin-bottom: 12px; }
+.login-note { margin-top: 18px; font-size: 12px; color: #999; line-height: 1.5; }
+
+/* ---------- app shell ---------- */
+.topbar { background: rgba(0,0,0,0.18); backdrop-filter: blur(6px); padding: 12px 20px; }
+.topbar-inner { max-width: 1280px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+.brand { color: white; font-weight: 700; font-size: 18px; letter-spacing: .3px; }
+.topbar-right { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.profile-chip {
+  background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.25);
+  color: white; border-radius: 10px; padding: 6px 14px; font-size: 13px; line-height: 1.45;
+}
+.profile-chip .who { font-weight: 700; font-size: 14px; }
+.profile-chip .role { opacity: .85; }
+.btn-logout { background: rgba(255,255,255,0.2); color: white; border: none; padding: 8px 14px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 13px; }
+.btn-logout:hover { background: rgba(255,255,255,0.32); }
+
+.nav-tabs { max-width: 1280px; margin: 14px auto 0; padding: 0 20px; display: flex; gap: 8px; flex-wrap: wrap; }
+.nav-tab {
+  background: rgba(255,255,255,0.16); color: white; border: none; cursor: pointer;
+  padding: 9px 18px; border-radius: 9px 9px 0 0; font-weight: 600; font-size: 14px; font-family: inherit;
+}
+.nav-tab.active { background: white; color: #444; }
+
+.page { max-width: 1280px; margin: 0 auto; padding: 18px 20px 40px; }
+.card { background: white; border-radius: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.12); padding: 22px; margin-bottom: 18px; }
+.card h2 { font-size: 19px; margin-bottom: 4px; }
+.card .card-sub { color: #777; font-size: 13px; margin-bottom: 16px; }
+.card-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+.card-head h2 { margin-bottom: 0; }
+
+.emp-nav { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 18px; }
+.emp-nav label { font-size: 13px; font-weight: 600; color: #555; }
+.emp-nav select { padding: 9px 12px; border: 1px solid #ddd; border-radius: 8px; font-size: 14px; min-width: 260px; background: white; }
+
+/* ---------- tables ---------- */
+.tbl-wrap { overflow-x: auto; }
+table.data { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+table.data th {
+  text-align: left; padding: 9px 10px; background: #f5f6fa; color: #555;
+  font-size: 12px; text-transform: uppercase; letter-spacing: .4px; border-bottom: 2px solid #e3e6ef; white-space: nowrap;
+}
+table.data td { padding: 9px 10px; border-bottom: 1px solid #eef0f5; vertical-align: middle; }
+table.data tr:hover td { background: #fafbff; }
+.row-actions { white-space: nowrap; text-align: right; }
+.row-actions .btn { margin-left: 6px; }
+.empty-row { text-align: center; color: #999; padding: 22px !important; }
+.muted { color: #999; }
+.money { color: #2e7d32; font-weight: 600; white-space: nowrap; }
+
+/* ---------- badges ---------- */
+.badge { display: inline-block; padding: 2px 9px; border-radius: 12px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+.b-green { background: #e8f5e9; color: #2e7d32; }
+.b-blue { background: #e3f2fd; color: #1565c0; }
+.b-red { background: #ffebee; color: #c62828; }
+.b-orange { background: #fff3e0; color: #e65100; }
+.b-gray { background: #f0f0f0; color: #757575; }
+.b-purple { background: #f3e8ff; color: #7b1fa2; }
+
+/* ---------- modal ---------- */
+.modal-backdrop {
+  position: fixed; inset: 0; background: rgba(20,20,40,0.55); z-index: 50;
+  display: flex; align-items: flex-start; justify-content: center; padding: 40px 16px; overflow-y: auto;
+}
+.modal { background: white; border-radius: 14px; width: 100%; max-width: 560px; padding: 24px; box-shadow: 0 20px 50px rgba(0,0,0,0.35); }
+.modal h3 { font-size: 18px; margin-bottom: 16px; }
+.modal .actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
+.modal .hint { font-size: 12px; color: #999; margin-top: 6px; }
+
+/* ---------- employees layout ---------- */
+.emp-layout { display: grid; grid-template-columns: 340px 1fr; gap: 18px; align-items: start; }
+@media (max-width: 900px) { .emp-layout { grid-template-columns: 1fr; } }
+.emp-list-card { padding: 0; overflow: hidden; }
+.emp-list-head { padding: 14px 18px; border-bottom: 1px solid #eef0f5; font-weight: 700; font-size: 15px; display: flex; justify-content: space-between; align-items: center; }
+.emp-list { max-height: 640px; overflow-y: auto; }
+.emp-item { padding: 13px 18px; border-bottom: 1px solid #f2f3f8; cursor: pointer; transition: background .15s; }
+.emp-item:hover { background: #f4f6ff; }
+.emp-item.active { background: #e9ecff; border-left: 4px solid #667eea; padding-left: 14px; }
+.emp-item .nm { font-weight: 700; font-size: 14.5px; }
+.emp-item .mt { color: #8a8fa3; font-size: 12.5px; margin-top: 3px; }
+.emp-item .tags { margin-top: 7px; display: flex; gap: 6px; flex-wrap: wrap; }
+
+.detail-head {
+  padding: 18px 22px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white;
+  display: flex; align-items: center; gap: 14px; flex-wrap: wrap; border-radius: 12px 12px 0 0;
+}
+.detail-head h2 { font-size: 21px; }
+.detail-head .sub { opacity: .92; font-size: 13px; margin-top: 3px; }
+.back-btn { background: rgba(255,255,255,0.22); border: none; color: white; padding: 8px 16px; border-radius: 8px; cursor: pointer; font-weight: 700; font-size: 13px; font-family: inherit; }
+.back-btn:hover { background: rgba(255,255,255,0.35); }
+.detail-body { padding: 22px; }
+.detail-body h3 { font-size: 15px; color: #333; margin: 22px 0 12px; padding-bottom: 7px; border-bottom: 2px solid #f0f1f7; }
+.detail-body h3:first-child { margin-top: 0; }
+.info-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
+.info-item { background: #f8f9fc; padding: 11px 13px; border-radius: 9px; }
+.info-item .lb { font-size: 11.5px; color: #8a8fa3; margin-bottom: 3px; text-transform: uppercase; letter-spacing: .4px; }
+.info-item .vl { font-size: 14.5px; font-weight: 600; }
+
+/* leave balance hero */
+.balance-box { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 4px; }
+.balance-cell { border-radius: 10px; padding: 14px; text-align: center; }
+.balance-cell .num { font-size: 26px; font-weight: 800; line-height: 1.1; }
+.balance-cell .cap { font-size: 11.5px; margin-top: 4px; opacity: .85; }
+.bc-ent { background: #e3f2fd; color: #1565c0; }
+.bc-used { background: #fff3e0; color: #e65100; }
+.bc-rem { background: #e8f5e9; color: #2e7d32; }
+.balance-actions { margin: 14px 0 4px; }
+
+/* lists inside employee detail */
+.record { border: 1px solid #edeff5; border-radius: 9px; padding: 12px 14px; margin-bottom: 9px; background: white; }
+.record .rec-top { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; align-items: center; }
+.record .rec-title { font-weight: 700; font-size: 13.5px; }
+.record .rec-meta { font-size: 12.5px; color: #667; margin-top: 5px; }
+.rec-list { margin-top: 4px; }
+
+.toast {
+  position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); z-index: 99;
+  background: #333; color: white; border-radius: 10px; padding: 11px 22px; font-size: 14px;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.3); max-width: 90vw;
+}
+.toast.err { background: #c62828; }
+.hidden { display: none !important; }
+.loading-msg { padding: 30px; text-align: center; color: #999; }
+
+@media (max-width: 640px) {
+  .page { padding: 12px 10px 30px; }
+  .card { padding: 16px; }
+  .modal-backdrop { padding: 16px 8px; }
+}
+</style>
 </head>
 <body>
-    <div class="container">
-        <div class="header">
-            <h1>Madacan Client Dashboard</h1>
-            <p>Select an employee to view their status, complaints, leave balance, and resolution history.</p>
-            <span id="dataSource" class="data-source source-memory">Loading...</span>
-            <div id="debugBox" class="debug-box" style="display:none;"></div>
-        </div>
 
-        <div class="filters">
-            <div class="form-group">
-                <label for="contractSelect">Contract Number</label>
-                <select id="contractSelect"><option value="">All Contracts</option></select>
-            </div>
-            <div class="form-group">
-                <label for="poSelect">PO Number</label>
-                <select id="poSelect"><option value="">All POs</option></select>
-            </div>
-            <div class="form-group">
-                <label for="employeeSelect">Assigned Employee</label>
-                <select id="employeeSelect"><option value="">All Employees</option></select>
-            </div>
-        </div>
+<!-- ================= LOGIN ================= -->
+<div id="loginView" class="login-wrap">
+  <div class="login-card">
+    <h1>Madacan Client Portal</h1>
+    <p class="sub">Sign in with your company client account.</p>
+    <div id="loginError" class="form-error hidden"></div>
+    <form id="loginForm" onsubmit="return doLogin(event)">
+      <div class="field">
+        <label for="loginUser">Username</label>
+        <input id="loginUser" autocomplete="username" placeholder="e.g. client1" required>
+      </div>
+      <div class="field">
+        <label for="loginPass">Password</label>
+        <input id="loginPass" type="password" autocomplete="current-password" placeholder="••••••••" required>
+      </div>
+      <button class="btn btn-primary btn-block" type="submit" id="loginBtn">Sign in</button>
+    </form>
+    <p class="login-note">Demo accounts (password <b>client123</b>):<br>
+      client1 — Madacan Group &middot; client2 — Acme Industries &middot; client3 — Northwind Logistics</p>
+  </div>
+</div>
 
-        <div class="main-content">
-            <div class="employee-panel">
-                <div class="panel-header">Employees</div>
-                <div id="employeeList" class="employee-list">
-                    <div class="loading"><div class="spinner"></div>Loading employees...</div>
-                </div>
-            </div>
-            <div class="detail-panel">
-                <div id="detailContent" class="detail-empty">
-                    <p>Select an employee to view their status, complaints, leave balance, and resolution history.</p>
-                </div>
-            </div>
+<!-- ================= APP ================= -->
+<div id="appView" class="hidden">
+  <div class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">Madacan Client Portal</div>
+      <div class="topbar-right">
+        <div class="profile-chip">
+          <div class="who" id="profileName">—</div>
+          <div class="role" id="profileRole">—</div>
         </div>
+        <button class="btn-logout" onclick="logout()">Log out</button>
+      </div>
     </div>
+  </div>
 
-    <script>
-        let allEmployees = [];
-        let allContracts = [];
-        let allPOs = [];
-        let selectedEmployeeId = null;
+  <div class="nav-tabs">
+    <button class="nav-tab" id="tabContracts" onclick="showTab('contracts')">Contracts &amp; POs</button>
+    <button class="nav-tab" id="tabEmployees" onclick="showTab('employees')">Employees</button>
+    <button class="nav-tab" id="tabTickets" onclick="showTab('tickets')">HR Tickets</button>
+  </div>
 
-        function showDebug(msg) {
-            const box = document.getElementById('debugBox');
-            box.textContent = msg;
-            box.style.display = 'block';
-        }
+  <div class="page">
 
-        function escapeHtml(str) {
-            if (str === null || str === undefined) return '';
-            return String(str)
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;')
-                .replace(/'/g, '&#39;');
-        }
+    <!-- ========== CONTRACTS & POs TAB ========== -->
+    <section id="viewContracts">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2>Contracts</h2>
+            <div class="card-sub">Your company's contracts. Add, edit or delete any record.</div>
+          </div>
+          <button class="btn btn-primary" onclick="openContractModal()">+ Add Contract</button>
+        </div>
+        <div class="tbl-wrap">
+          <table class="data" id="contractsTable">
+            <thead>
+              <tr>
+                <th>Contract #</th><th>Type</th><th>Client</th><th>Assigned Employee</th>
+                <th>Start</th><th>End</th><th>Value</th><th>Status</th><th style="text-align:right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="contractsBody"></tbody>
+          </table>
+        </div>
+      </div>
 
-        async function fetchJson(url) {
-            const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
-            const contentType = res.headers.get('content-type') || '';
-            if (!contentType.includes('application/json')) {
-                const text = await res.text();
-                const preview = text.substring(0, 300).replace(/\s+/g, ' ');
-                throw new Error('Expected JSON from ' + url + ' but got ' + (contentType || 'unknown') + ' (HTTP ' + res.status + '). Preview: ' + preview);
-            }
-            if (!res.ok) {
-                const body = await res.text();
-                throw new Error('HTTP ' + res.status + ' from ' + url + ': ' + body.substring(0, 200));
-            }
-            return res.json();
-        }
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2>Purchase Orders</h2>
+            <div class="card-sub">POs issued against your contracts. Add, edit or delete any record.</div>
+          </div>
+          <button class="btn btn-primary" onclick="openPoModal()">+ Add PO</button>
+        </div>
+        <div class="tbl-wrap">
+          <table class="data" id="poTable">
+            <thead>
+              <tr>
+                <th>PO #</th><th>Contract</th><th>Description</th><th>Amount</th><th>Order Date</th><th>Status</th><th style="text-align:right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="poBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
 
-        async function fetchAll() {
-            try {
-                const [empRes, conRes, poRes] = await Promise.all([
-                    fetchJson('/api/employees'),
-                    fetchJson('/api/contracts'),
-                    fetchJson('/api/po')
-                ]);
+    <!-- ========== EMPLOYEES TAB ========== -->
+    <section id="viewEmployees" class="hidden">
+      <div class="card">
+        <div class="emp-nav">
+          <label for="employeeJump">Go to employee:</label>
+          <select id="employeeJump" onchange="jumpToEmployee(this.value)">
+            <option value="">— Select an employee —</option>
+          </select>
+          <span class="muted" style="font-size:12.5px">Selecting an employee opens their Employee Info.</span>
+        </div>
+      </div>
+      <div class="emp-layout">
+        <div class="card emp-list-card">
+          <div class="emp-list-head">
+            <span>Employee List</span>
+            <span class="badge b-blue" id="empCount">0</span>
+          </div>
+          <div id="employeeList" class="emp-list"><div class="loading-msg">Loading…</div></div>
+        </div>
+        <div id="employeeDetail" class="card" style="padding:0">
+          <div class="detail-empty" style="padding:60px 20px;text-align:center;color:#999;">
+            <p>Select an employee from the list or the dropdown above.</p>
+          </div>
+        </div>
+      </div>
+    </section>
 
-                allEmployees = empRes.data || [];
-                allContracts = conRes.data || [];
-                allPOs = poRes.data || [];
+    <!-- ========== HR TICKETS TAB ========== -->
+    <section id="viewTickets" class="hidden">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2>HR Tickets</h2>
+            <div class="card-sub">
+              Tickets raised for your company. Leave added by a client automatically opens a ticket here:
+              the leave is approved and HR must recognize and register it for balance adjustment.
+            </div>
+          </div>
+          <button class="btn btn-ghost" onclick="loadTickets()">Refresh</button>
+        </div>
+        <div class="tbl-wrap">
+          <table class="data">
+            <thead>
+              <tr><th>#</th><th>Type</th><th>Employee</th><th>Title</th><th>Description</th><th>Status</th><th>Created</th><th style="text-align:right">Actions</th></tr>
+            </thead>
+            <tbody id="ticketsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
 
-                const source = empRes.source || 'memory';
-                const ds = document.getElementById('dataSource');
-                ds.textContent = source === 'turso' ? 'Connected to Turso' : 'Using sample data (Turso not configured)';
-                ds.className = 'data-source ' + (source === 'turso' ? 'source-turso' : 'source-memory');
+<!-- ================= GENERIC MODAL ================= -->
+<div id="modalBackdrop" class="modal-backdrop hidden" onclick="if(event.target===this) closeModal()">
+  <div class="modal">
+    <h3 id="modalTitle">—</h3>
+    <div id="modalBody"></div>
+    <div class="actions">
+      <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" id="modalSave">Save</button>
+    </div>
+  </div>
+</div>
 
-                const warnings = [empRes.warning, conRes.warning, poRes.warning].filter(Boolean);
-                if (warnings.length) {
-                    showDebug('API warnings:\n' + warnings.join('\n') +
-                        '\n\nCounts: employees=' + allEmployees.length +
-                        ', contracts=' + allContracts.length +
-                        ', POs=' + allPOs.length);
-                } else {
-                    showDebug('Loaded: employees=' + allEmployees.length +
-                        ', contracts=' + allContracts.length +
-                        ', POs=' + allPOs.length +
-                        ' (source: ' + source + ')');
-                }
+<div id="toast" class="toast hidden"></div>
 
-                populateFilters();
-                renderEmployeeList(allEmployees);
-            } catch (error) {
-                document.getElementById('employeeList').innerHTML = '<div class="detail-empty"><p>Error loading data: ' + escapeHtml(error.message) + '</p></div>';
-                showDebug('Fetch error: ' + error.message + '\n' + (error.stack || ''));
-            }
-        }
+<script>
+'use strict';
 
-        function populateFilters() {
-            const contractSelect = document.getElementById('contractSelect');
-            const poSelect = document.getElementById('poSelect');
-            const employeeSelect = document.getElementById('employeeSelect');
+// ------------------------------------------------------------ state
+let token = sessionStorage.getItem('madacan_token') || null;
+let profile = null;            // { user, company }
+let employees = [];
+let contracts = [];
+let purchaseOrders = [];
+let tickets = [];
+let activeEmployeeId = null;   // employee whose detail is open
+let activeTab = 'contracts';
+let modalSaveFn = null;
 
-            contractSelect.innerHTML = '<option value="">All Contracts</option>' +
-                allContracts.map(c => {
-                    const label = c.contractNumber || c.contract_number || c.id;
-                    return '<option value="' + escapeHtml(label) + '">' + escapeHtml(label) + '</option>';
-                }).join('');
+// ------------------------------------------------------------ helpers
+function $(id) { return document.getElementById(id); }
+function esc(s) {
+  if (s === null || s === undefined) return '';
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+function money(v, cur) {
+  const n = Number(v) || 0;
+  return (cur || 'USD') + ' ' + n.toLocaleString();
+}
+function toast(msg, isErr) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.className = 'toast' + (isErr ? ' err' : '');
+  clearTimeout(toast._h);
+  toast._h = setTimeout(() => { t.className = 'toast hidden'; }, 3200);
+}
 
-            poSelect.innerHTML = '<option value="">All POs</option>' +
-                allPOs.map(po => {
-                    const label = po.poNumber || po.po_number || po.id;
-                    return '<option value="' + escapeHtml(label) + '">' + escapeHtml(label) + '</option>';
-                }).join('');
+async function api(path, opts) {
+  const headers = { 'Content-Type': 'application/json' };
+  if (token) headers['Authorization'] = 'Bearer ' + token;
+  const res = await fetch(path, {
+    method: (opts && opts.method) || 'GET',
+    headers,
+    body: (opts && opts.body !== undefined) ? JSON.stringify(opts.body) : undefined
+  });
+  let json = null;
+  try { json = await res.json(); } catch (e) { /* non-JSON */ }
+  if (res.status === 401) {
+    // session expired
+    token = null; sessionStorage.removeItem('madacan_token');
+    showLogin('Session expired. Please sign in again.');
+    throw new Error('unauthorized');
+  }
+  if (!res.ok) {
+    const msg = (json && (json.error || json.message)) || ('HTTP ' + res.status);
+    throw new Error(msg);
+  }
+  return json;
+}
 
-            employeeSelect.innerHTML = '<option value="">All Employees</option>' +
-                allEmployees.map(e => '<option value="' + escapeHtml(e.id) + '">' + escapeHtml(e.matricule || e.id) + ' - ' + escapeHtml(e.nom || '') + ' ' + escapeHtml(e.prenoms || '') + '</option>').join('');
-        }
+// ------------------------------------------------------------ auth / profile
+function showLogin(message) {
+  $('appView').classList.add('hidden');
+  $('loginView').classList.remove('hidden');
+  if (message) {
+    $('loginError').textContent = message;
+    $('loginError').classList.remove('hidden');
+  }
+}
+async function doLogin(ev) {
+  ev.preventDefault();
+  $('loginError').classList.add('hidden');
+  $('loginBtn').disabled = true;
+  $('loginBtn').textContent = 'Signing in…';
+  try {
+    const out = await api('/api/auth/login', {
+      method: 'POST',
+      body: { username: $('loginUser').value.trim(), password: $('loginPass').value }
+    });
+    token = out.data.token;
+    sessionStorage.setItem('madacan_token', token);
+    profile = { user: out.data.user, company: out.data.company };
+    await enterApp();
+  } catch (err) {
+    $('loginError').textContent = err.message || 'Login failed';
+    $('loginError').classList.remove('hidden');
+  } finally {
+    $('loginBtn').disabled = false;
+    $('loginBtn').textContent = 'Sign in';
+  }
+  return false;
+}
+async function logout() {
+  try { await api('/api/auth/logout', { method: 'POST' }); } catch (e) { /* ignore */ }
+  token = null; profile = null;
+  sessionStorage.removeItem('madacan_token');
+  showLogin();
+}
+function renderProfile() {
+  // Client profile: full name, position and company.
+  $('profileName').textContent = profile.user.full_name;
+  $('profileRole').textContent = profile.user.position + ' · ' + profile.company.name;
+}
 
-        function getFilteredEmployees() {
-            const poFilter = document.getElementById('poSelect').value;
-            const contractFilter = document.getElementById('contractSelect').value;
-            const empFilter = document.getElementById('employeeSelect').value;
+// ------------------------------------------------------------ app bootstrap
+async function enterApp() {
+  if (!token) { showLogin(); return; }
+  try {
+    if (!profile) {
+      const me = await api('/api/auth/me');
+      profile = { user: me.data.user, company: me.data.company };
+    }
+  } catch (e) { return; } // 401 handler already switched to login
+  $('loginView').classList.add('hidden');
+  $('appView').classList.remove('hidden');
+  renderProfile();
+  await loadAll();
+  showTab('contracts');
+}
 
-            let contractIds = allContracts.map(c => c.id);
-            if (contractFilter) {
-                contractIds = allContracts.filter(c => (c.contractNumber || c.contract_number) === contractFilter).map(c => c.id);
-            }
-            if (poFilter) {
-                const poContractIds = allPOs.filter(po => (po.poNumber || po.po_number) === poFilter).map(po => (po.contractId || po.contract_id));
-                contractIds = contractIds.filter(cid => poContractIds.includes(cid));
-            }
-            const employeeIds = allContracts.filter(c => contractIds.includes(c.id)).map(c => (c.employeeId || c.employee_id));
-            let filtered = allEmployees.filter(e => employeeIds.includes(e.id));
-            if (empFilter) {
-                filtered = filtered.filter(e => String(e.id) === String(empFilter));
-            }
-            return filtered;
-        }
+async function loadAll() {
+  const d = await api('/api/dashboard');
+  employees = d.data.employees || [];
+  contracts = d.data.contracts || [];
+  purchaseOrders = d.data.purchase_orders || [];
+  tickets = d.data.hr_tickets || [];
+  renderContracts();
+  renderPOs();
+  renderEmployeeList();
+  populateEmployeeJump();
+  renderTickets();
+}
 
-        function renderEmployeeList(employees) {
-            const list = document.getElementById('employeeList');
-            if (!employees || employees.length === 0) {
-                list.innerHTML = '<div class="detail-empty"><p>No employees found for the selected filters.</p></div>';
-                return;
-            }
-            list.innerHTML = employees.map(e => {
-                const isSelected = String(e.id) === String(selectedEmployeeId) ? ' selected' : '';
-                const statusClass = e.archived ? 'badge-status-archived' : 'badge-status-active';
-                const statusText = e.archived ? 'Archived' : 'Active';
-                return '<div class="employee-item' + isSelected + '" onclick="selectEmployee(\'' + escapeHtml(e.id) + '\')">' +
-                    '<div class="name">' + escapeHtml(e.nom || '') + ' ' + escapeHtml(e.prenoms || '') + '</div>' +
-                    '<div class="meta">' + escapeHtml(e.matricule || '') + ' &middot; ' + escapeHtml(e.poste || '') + ' &middot; ' + escapeHtml(e.categoriePro || '') + '</div>' +
-                    '<div class="badges">' +
-                        '<span class="badge ' + statusClass + '">' + statusText + '</span>' +
-                        '<span class="badge badge-leave">' + (e.leaveBalance || 0) + ' days leave</span>' +
-                    '</div>' +
-                '</div>';
-            }).join('');
-        }
+// ------------------------------------------------------------ tabs
+function showTab(name) {
+  activeTab = name;
+  ['contracts','employees','tickets'].forEach(t => {
+    $('view' + t.charAt(0).toUpperCase() + t.slice(1)).classList.toggle('hidden', t !== name);
+    $('tab' + t.charAt(0).toUpperCase() + t.slice(1)).classList.toggle('active', t === name);
+  });
+  if (name === 'tickets') loadTickets();
+  if (name === 'employees') renderEmployeeList(); // ensures list is visible
+}
 
-        function selectEmployee(id) {
-            selectedEmployeeId = id;
-            renderEmployeeList(getFilteredEmployees());
-            renderEmployeeDetail(id);
-        }
+// ============================================================ CONTRACTS
+function employeeNameById(id) {
+  if (!id) return '—';
+  const e = employees.find(x => String(x.id) === String(id));
+  return e ? e.full_name : '—';
+}
+function renderContracts() {
+  const body = $('contractsBody');
+  if (!contracts.length) {
+    body.innerHTML = '<tr><td colspan="9" class="empty-row">No contracts yet. Use “+ Add Contract”.</td></tr>';
+    return;
+  }
+  body.innerHTML = contracts.map(c =>
+    '<tr>' +
+      '<td><b>' + esc(c.contract_number) + '</b></td>' +
+      '<td>' + esc(c.contract_type || '—') + '</td>' +
+      '<td>' + esc(c.client_name || '—') + '</td>' +
+      '<td>' + esc(employeeNameById(c.employee_id)) + '</td>' +
+      '<td>' + esc(c.start_date || '—') + '</td>' +
+      '<td>' + esc(c.end_date || '—') + '</td>' +
+      '<td class="money">' + money(c.value_amount, c.currency) + '</td>' +
+      '<td><span class="badge ' + statusBadge(c.status) + '">' + esc(c.status) + '</span></td>' +
+      '<td class="row-actions">' +
+        '<button class="btn btn-ghost btn-sm" onclick="openContractModal(' + c.id + ')">Edit</button>' +
+        '<button class="btn btn-danger btn-sm" onclick="deleteContract(' + c.id + ')">Delete</button>' +
+      '</td>' +
+    '</tr>').join('');
+}
+function statusBadge(s) {
+  s = (s || '').toLowerCase();
+  if (s === 'active' || s === 'received' || s === 'approved') return 'b-green';
+  if (s === 'open' || s === 'pending' || s === 'in_progress') return 'b-orange';
+  if (s === 'closed' || s === 'completed' || s === 'resolved') return 'b-blue';
+  if (s === 'archived') return 'b-gray';
+  return 'b-gray';
+}
 
-        function goBack() {
-            selectedEmployeeId = null;
-            renderEmployeeList(getFilteredEmployees());
-            document.getElementById('detailContent').className = 'detail-empty';
-            document.getElementById('detailContent').innerHTML = '<p>Select an employee to view their status, complaints, leave balance, and resolution history.</p>';
-        }
+function openContractModal(id) {
+  const c = id ? contracts.find(x => x.id === id) : null;
+  $('modalTitle').textContent = c ? 'Edit Contract' : 'Add Contract';
+  const empOpts = '<option value="">— Unassigned —</option>' +
+    employees.map(e => '<option value="' + e.id + '"' + (c && String(c.employee_id) === String(e.id) ? ' selected' : '') + '>' + esc(e.full_name) + '</option>').join('');
+  $('modalBody').innerHTML =
+    field('Contract number *', '<input id="fNum" value="' + esc(c ? c.contract_number : '') + '" placeholder="e.g. MG-C-2025-014">') +
+    field('Type', '<input id="fType" value="' + esc(c ? c.contract_type : '') + '" placeholder="Service agreement">') +
+    field('Client name', '<input id="fClient" value="' + esc(c ? c.client_name : '') + '" placeholder="Client company">') +
+    field('Assigned employee', '<select id="fEmp">' + empOpts + '</select>') +
+    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">' +
+      field('Start date', '<input id="fStart" type="date" value="' + esc(c ? c.start_date : '') + '">') +
+      field('End date', '<input id="fEnd" type="date" value="' + esc(c ? c.end_date : '') + '">') +
+    '</div>' +
+    '<div style="display:grid;grid-template-columns:1fr 130px;gap:12px">' +
+      field('Value', '<input id="fVal" type="number" step="0.01" min="0" value="' + (c ? c.value_amount : 0) + '">') +
+      field('Currency', '<select id="fCur"><option>USD</option><option>EUR</option><option>GBP</option><option>KES</option></select>') +
+    '</div>' +
+    field('Status', '<select id="fStatus">' + ['active','pending','completed','archived'].map(s =>
+      '<option' + (c && c.status === s ? ' selected' : '') + '>' + s + '</option>').join('') + '</select>') +
+    field('Notes', '<textarea id="fNotes" rows="2">' + esc(c ? c.notes : '') + '</textarea>');
+  $('fCur').value = (c && c.currency) || 'USD';
+  modalSaveFn = async () => {
+    const payload = {
+      contract_number: $('fNum').value.trim(),
+      contract_type: $('fType').value.trim(),
+      client_name: $('fClient').value.trim(),
+      employee_id: $('fEmp').value ? Number($('fEmp').value) : null,
+      start_date: $('fStart').value,
+      end_date: $('fEnd').value,
+      value_amount: Number($('fVal').value) || 0,
+      currency: $('fCur').value,
+      status: $('fStatus').value,
+      notes: $('fNotes').value.trim()
+    };
+    if (!payload.contract_number) { toast('Contract number is required', true); return; }
+    if (c) await api('/api/contracts/' + c.id, { method: 'PUT', body: payload });
+    else await api('/api/contracts', { method: 'POST', body: payload });
+    closeModal();
+    await refreshLists();
+    toast(c ? 'Contract updated' : 'Contract added');
+  };
+  openModal();
+}
 
-        function renderEmployeeDetail(id) {
-            const employee = allEmployees.find(e => String(e.id) === String(id));
-            if (!employee) return;
+async function deleteContract(id) {
+  const c = contracts.find(x => x.id === id);
+  if (!confirm('Delete contract ' + c.contract_number + '? Its purchase orders are deleted too.')) return;
+  try {
+    await api('/api/contracts/' + id, { method: 'DELETE' });
+    await refreshLists();
+    toast('Contract deleted');
+  } catch (e) { toast(e.message, true); }
+}
 
-            const empContracts = allContracts.filter(c => String(c.employeeId || c.employee_id) === String(id));
+// ============================================================ PURCHASE ORDERS
+function renderPOs() {
+  const body = $('poBody');
+  if (!purchaseOrders.length) {
+    body.innerHTML = '<tr><td colspan="7" class="empty-row">No purchase orders yet. Use “+ Add PO”.</td></tr>';
+    return;
+  }
+  body.innerHTML = purchaseOrders.map(po =>
+    '<tr>' +
+      '<td><b>' + esc(po.po_number) + '</b></td>' +
+      '<td>' + esc(po.contract_number || '—') + '</td>' +
+      '<td>' + esc(po.description || '—') + '</td>' +
+      '<td class="money">' + money(po.amount, po.currency) + '</td>' +
+      '<td>' + esc(po.order_date || '—') + '</td>' +
+      '<td><span class="badge ' + statusBadge(po.status) + '">' + esc(po.status) + '</span></td>' +
+      '<td class="row-actions">' +
+        '<button class="btn btn-ghost btn-sm" onclick="openPoModal(' + po.id + ')">Edit</button>' +
+        '<button class="btn btn-danger btn-sm" onclick="deletePo(' + po.id + ')">Delete</button>' +
+      '</td>' +
+    '</tr>').join('');
+}
 
-            // Build contracts HTML - each contract contains its POs (contract precedes PO)
-            let contractsHtml = '';
-            if (empContracts.length === 0) {
-                contractsHtml = '<div class="info-item"><p>No contracts assigned.</p></div>';
-            } else {
-                contractsHtml = empContracts.map(contract => {
-                    const contractNum = contract.contractNumber || contract.contract_number || contract.id;
-                    const contractType = contract.contractType || contract.type || '';
-                    const startDate = contract.startDate || contract.start_date || '';
-                    const endDate = contract.endDate || contract.end_date || '';
-                    const status = contract.status || '';
+function openPoModal(id) {
+  const po = id ? purchaseOrders.find(x => x.id === id) : null;
+  if (!po && contracts.length === 0) { toast('Create a contract first', true); return; }
+  $('modalTitle').textContent = po ? 'Edit Purchase Order' : 'Add Purchase Order';
+  const cOpts = contracts.map(c =>
+    '<option value="' + c.id + '"' + (po && String(po.contract_id) === String(c.id) ? ' selected' : (!po && contracts.length === 1 ? ' selected' : '')) + '>' +
+    esc(c.contract_number) + '</option>').join('');
+  $('modalBody').innerHTML =
+    field('Contract *', '<select id="pContract">' + cOpts + '</select>') +
+    field('PO number *', '<input id="pNum" value="' + esc(po ? po.po_number : '') + '" placeholder="e.g. MG-PO-1042">') +
+    field('Description', '<input id="pDesc" value="' + esc(po ? po.description : '') + '" placeholder="What the PO covers">') +
+    '<div style="display:grid;grid-template-columns:1fr 130px;gap:12px">' +
+      field('Amount', '<input id="pAmount" type="number" step="0.01" min="0" value="' + (po ? po.amount : 0) + '">') +
+      field('Currency', '<select id="pCur"><option>USD</option><option>EUR</option><option>GBP</option><option>KES</option></select>') +
+    '</div>' +
+    '<div style="display:grid;grid-template-columns:1fr 130px;gap:12px">' +
+      field('Order date', '<input id="pDate" type="date" value="' + esc(po ? po.order_date : '') + '">') +
+      field('Status', '<select id="pStatus">' + ['open','received','closed','cancelled'].map(s =>
+        '<option' + (po && po.status === s ? ' selected' : '') + '>' + s + '</option>').join('') + '</select>') +
+    '</div>';
+  $('pCur').value = (po && po.currency) || 'USD';
+  modalSaveFn = async () => {
+    const payload = {
+      contract_id: Number($('pContract').value),
+      po_number: $('pNum').value.trim(),
+      description: $('pDesc').value.trim(),
+      amount: Number($('pAmount').value) || 0,
+      currency: $('pCur').value,
+      order_date: $('pDate').value,
+      status: $('pStatus').value
+    };
+    if (!payload.po_number) { toast('PO number is required', true); return; }
+    if (!payload.contract_id) { toast('Contract is required', true); return; }
+    if (po) await api('/api/purchase-orders/' + po.id, { method: 'PUT', body: payload });
+    else await api('/api/purchase-orders', { method: 'POST', body: payload });
+    closeModal();
+    await refreshLists();
+    toast(po ? 'Purchase order updated' : 'Purchase order added');
+  };
+  openModal();
+}
 
-                    // Find POs belonging to this contract
-                    const contractPOs = allPOs.filter(po => String(po.contractId || po.contract_id) === String(contract.id));
+async function deletePo(id) {
+  const po = purchaseOrders.find(x => x.id === id);
+  if (!confirm('Delete purchase order ' + po.po_number + '?')) return;
+  try {
+    await api('/api/purchase-orders/' + id, { method: 'DELETE' });
+    await refreshLists();
+    toast('Purchase order deleted');
+  } catch (e) { toast(e.message, true); }
+}
 
-                    let poHtml = '';
-                    if (contractPOs.length === 0) {
-                        poHtml = '<div class="po-item"><span class="po-number">No POs for this contract</span></div>';
-                    } else {
-                        poHtml = contractPOs.map(po => {
-                            const poNum = po.poNumber || po.po_number || po.id;
-                            const poAmount = po.amount || po.poAmount || '';
-                            return '<div class="po-item">' +
-                                '<span class="po-number">PO: ' + escapeHtml(poNum) + '</span>' +
-                                (poAmount ? '<span class="po-amount">' + escapeHtml(poAmount) + '</span>' : '') +
-                            '</div>';
-                        }).join('');
-                    }
+async function refreshLists() {
+  const d = await api('/api/dashboard');
+  employees = d.data.employees || [];
+  contracts = d.data.contracts || [];
+  purchaseOrders = d.data.purchase_orders || [];
+  tickets = d.data.hr_tickets || [];
+  renderContracts();
+  renderPOs();
+  renderEmployeeList();
+  populateEmployeeJump();
+  renderTickets();
+  if (activeEmployeeId) renderEmployeeDetail(activeEmployeeId, true);
+}
 
-                    return '<div class="contract-card">' +
-                        '<div class="contract-header">' +
-                            '<span class="contract-number">Contract: ' + escapeHtml(contractNum) + '</span>' +
-                            (status ? '<span class="badge badge-status-active">' + escapeHtml(status) + '</span>' : '') +
-                        '</div>' +
-                        (contractType ? '<div class="info-item" style="margin-bottom:8px;"><span class="label">Type</span><span class="value">' + escapeHtml(contractType) + '</span></div>' : '') +
-                        '<div class="info-grid" style="margin-bottom:8px;">' +
-                            (startDate ? '<div class="info-item"><span class="label">Start Date</span><span class="value">' + escapeHtml(startDate) + '</span></div>' : '') +
-                            (endDate ? '<div class="info-item"><span class="label">End Date</span><span class="value">' + escapeHtml(endDate) + '</span></div>' : '') +
-                        '</div>' +
-                        '<div class="po-list">' +
-                            '<div style="font-size:13px;font-weight:600;color:#555;margin-bottom:6px;">Purchase Orders (' + contractPOs.length + ')</div>' +
-                            poHtml +
-                        '</div>' +
-                    '</div>';
-                }).join('');
-            }
+// ============================================================ EMPLOYEES
+function renderEmployeeList() {
+  const list = $('employeeList');
+  $('empCount').textContent = employees.length;
+  if (!employees.length) {
+    list.innerHTML = '<div class="loading-msg">No employees found for your company.</div>';
+    return;
+  }
+  list.innerHTML = employees.map(e =>
+    '<div class="emp-item' + (String(activeEmployeeId) === String(e.id) ? ' active' : '') + '" onclick="openEmployee(' + e.id + ')">' +
+      '<div class="nm">' + esc(e.full_name) + '</div>' +
+      '<div class="mt">' + esc(e.position || '—') + ' · ' + esc(e.department || '—') + '</div>' +
+      '<div class="tags"><span class="badge ' + statusBadge(e.status) + '">' + esc(e.status) + '</span></div>' +
+    '</div>').join('');
+}
 
-            // Build employee info grid - EmployeeID and Salary Base removed
-            let infoHtml = '<div class="info-grid">';
-            if (employee.matricule) infoHtml += '<div class="info-item"><span class="label">Matricule</span><span class="value">' + escapeHtml(employee.matricule) + '</span></div>';
-            if (employee.nom) infoHtml += '<div class="info-item"><span class="label">Last Name</span><span class="value">' + escapeHtml(employee.nom) + '</span></div>';
-            if (employee.prenoms) infoHtml += '<div class="info-item"><span class="label">First Name</span><span class="value">' + escapeHtml(employee.prenoms) + '</span></div>';
-            if (employee.poste) infoHtml += '<div class="info-item"><span class="label">Position</span><span class="value">' + escapeHtml(employee.poste) + '</span></div>';
-            if (employee.categoriePro) infoHtml += '<div class="info-item"><span class="label">Category</span><span class="value">' + escapeHtml(employee.categoriePro) + '</span></div>';
-            if (employee.department) infoHtml += '<div class="info-item"><span class="label">Department</span><span class="value">' + escapeHtml(employee.department) + '</span></div>';
-            if (employee.phone) infoHtml += '<div class="info-item"><span class="label">Phone</span><span class="value">' + escapeHtml(employee.phone) + '</span></div>';
-            if (employee.email) infoHtml += '<div class="info-item"><span class="label">Email</span><span class="value">' + escapeHtml(employee.email) + '</span></div>';
-            infoHtml += '</div>';
+function populateEmployeeJump() {
+  const sel = $('employeeJump');
+  const current = sel.value;
+  sel.innerHTML = '<option value="">— Select an employee —</option>' +
+    employees.map(e => '<option value="' + e.id + '">' + esc(e.full_name) + ' — ' + esc(e.position || '') + '</option>').join('');
+  if (current && employees.some(e => String(e.id) === String(current))) sel.value = current;
+  else sel.value = '';
+}
 
-            const fullName = (employee.nom || '') + ' ' + (employee.prenoms || '');
-            const subText = [employee.matricule, employee.poste, employee.categoriePro].filter(Boolean).join(' · ');
+function jumpToEmployee(id) {
+  if (!id) return;
+  openEmployee(Number(id));
+}
 
-            const html =
-                '<div class="detail-header">' +
-                    '<button class="back-btn" onclick="goBack()">&#8592; Back to List</button>' +
-                    '<div>' +
-                        '<h2>' + escapeHtml(fullName.trim() || 'Employee') + '</h2>' +
-                        (subText ? '<div class="sub">' + escapeHtml(subText) + '</div>' : '') +
-                    '</div>' +
-                '</div>' +
-                '<div class="detail-body">' +
-                    '<div class="detail-section">' +
-                        '<h3>Employee Information</h3>' +
-                        infoHtml +
-                    '</div>' +
-                    '<div class="detail-section">' +
-                        '<h3>Contracts &amp; Purchase Orders</h3>' +
-                        contractsHtml +
-                    '</div>' +
-                '</div>';
+async function openEmployee(id) {
+  activeEmployeeId = id;
+  renderEmployeeList();               // keep the left list visible with selection
+  $('employeeJump').value = String(id);
+  await renderEmployeeDetail(id);
+}
 
-            const detail = document.getElementById('detailContent');
-            detail.className = '';
-            detail.innerHTML = html;
-        }
+function backToList() {
+  activeEmployeeId = null;
+  renderEmployeeList();               // restore the employee list (left panel)
+  populateEmployeeJump();
+  $('employeeDetail').innerHTML =
+    '<div class="detail-empty" style="padding:60px 20px;text-align:center;color:#999;"><p>Select an employee from the list or the dropdown above.</p></div>';
+  $('employeeJump').value = '';
+}
 
-        // Attach filter event listeners after DOM is ready
-        document.addEventListener('DOMContentLoaded', function() {
-            ['poSelect', 'contractSelect', 'employeeSelect'].forEach(function(id) {
-                document.getElementById(id).addEventListener('change', function() {
-                    renderEmployeeList(getFilteredEmployees());
-                });
-            });
-            fetchAll();
-        });
-    </script>
+async function renderEmployeeDetail(id, silent) {
+  let d;
+  try {
+    d = await api('/api/employees/' + id);
+  } catch (e) {
+    if (!silent) toast(e.message, true);
+    return;
+  }
+  const e = d.data;
+  const lb = e.leave_balance;
+
+  const infoGrid =
+    '<div class="info-grid">' +
+      infoItem('Full name', e.full_name) +
+      infoItem('Position', e.position || '—') +
+      infoItem('Department', e.department || '—') +
+      infoItem('Email', e.email || '—') +
+      infoItem('Phone', e.phone || '—') +
+      infoItem('Status', e.status || '—') +
+    '</div>';
+
+  const balanceHtml =
+    '<div class="balance-box">' +
+      '<div class="balance-cell bc-ent"><div class="num">' + lb.entitlement_days + '</div><div class="cap">Entitlement (days, ' + lb.year + ')</div></div>' +
+      '<div class="balance-cell bc-used"><div class="num">' + lb.used_days + '</div><div class="cap">Used (days)</div></div>' +
+      '<div class="balance-cell bc-rem"><div class="num">' + lb.remaining_days + '</div><div class="cap">Remaining (days)</div></div>' +
+    '</div>' +
+    '<div class="balance-actions"><button class="btn btn-success" onclick="openLeaveModal(' + e.id + ')">+ Add Leave</button></div>';
+
+  const leavesHtml = e.leaves.length
+    ? '<div class="rec-list">' + e.leaves.map(l =>
+        '<div class="record"><div class="rec-top"><span class="rec-title">' + esc(l.leave_type) + ' — ' + l.days + ' day(s)</span>' +
+        '<span class="badge b-green">approved</span></div>' +
+        '<div class="rec-meta">' + esc(l.start_date) + ' → ' + esc(l.end_date) + (l.reason ? ' · ' + esc(l.reason) : '') + '</div></div>'
+      ).join('') + '</div>'
+    : '<p class="muted" style="font-size:13px">No leave records yet.</p>';
+
+  const complaintsHtml = e.complaints.length
+    ? '<div class="rec-list">' + e.complaints.map(c =>
+        '<div class="record"><div class="rec-top"><span class="rec-title">' + esc(c.complaint_type) + '</span>' +
+        '<span><span class="badge ' + sevBadge(c.severity) + '">' + esc(c.severity) + '</span> <span class="badge ' + statusBadge(c.status) + '">' + esc(c.status) + '</span></span></div>' +
+        '<div class="rec-meta">' + esc(c.description) + '</div></div>'
+      ).join('') + '</div>'
+    : '<p class="muted" style="font-size:13px">No complaints recorded.</p>';
+
+  $('employeeDetail').innerHTML =
+    '<div class="detail-head">' +
+      '<button class="back-btn" onclick="backToList()">&#8592; Back to List</button>' +
+      '<div><h2>' + esc(e.full_name) + '</h2><div class="sub">' + esc(e.position || '') + ' · ' + esc(e.department || '') + '</div></div>' +
+    '</div>' +
+    '<div class="detail-body">' +
+      '<h3>Employee Information</h3>' + infoGrid +
+      '<h3>Leave Balance</h3>' + balanceHtml +
+      '<h3>Leave Records</h3>' + leavesHtml +
+      '<h3>Complaints</h3>' +
+      complaintsHtml +
+      '<div style="margin-top:12px"><button class="btn btn-danger" onclick="openComplaintModal(' + e.id + ')">+ Add Complaint</button></div>' +
+    '</div>';
+}
+function infoItem(label, value) {
+  return '<div class="info-item"><div class="lb">' + esc(label) + '</div><div class="vl">' + esc(value) + '</div></div>';
+}
+function sevBadge(s) {
+  s = (s || '').toLowerCase();
+  if (s === 'high') return 'b-red';
+  if (s === 'medium') return 'b-orange';
+  return 'b-blue';
+}
+
+// ------------------------------------------------------------ add leave
+function openLeaveModal(employeeId) {
+  const e = employees.find(x => x.id === employeeId);
+  $('modalTitle').textContent = 'Add Leave — ' + (e ? e.full_name : '');
+  $('modalBody').innerHTML =
+    '<p class="hint" style="margin-bottom:12px;color:#666;font-size:13px">' +
+      'The leave is recorded as <b>approved</b>. The balance is adjusted immediately and an HR ticket is created ' +
+      'so HR recognizes and registers the approved leave.</p>' +
+    field('Leave type', '<select id="lType"><option>annual</option><option>sick</option><option>unpaid</option><option>maternity</option><option>other</option></select>') +
+    '<div style="display:grid;grid-template-columns:1fr 1fr 110px;gap:12px">' +
+      field('Start date *', '<input id="lStart" type="date">') +
+      field('End date *', '<input id="lEnd" type="date">') +
+      field('Days', '<input id="lDays" type="number" min="0.5" step="0.5" placeholder="auto">') +
+    '</div>' +
+    field('Reason', '<textarea id="lReason" rows="2" placeholder="Reason for the leave"></textarea>');
+  modalSaveFn = async () => {
+    const payload = {
+      leave_type: $('lType').value,
+      start_date: $('lStart').value,
+      end_date: $('lEnd').value,
+      days: $('lDays').value === '' ? undefined : Number($('lDays').value),
+      reason: $('lReason').value.trim()
+    };
+    if (!payload.start_date || !payload.end_date) { toast('Start and end dates are required', true); return; }
+    try {
+      const out = await api('/api/employees/' + employeeId + '/leaves', { method: 'POST', body: payload });
+      closeModal();
+      await refreshLists();
+      await renderEmployeeDetail(employeeId, true);
+      const t = out.hr_tickets[0];
+      toast('Leave added (approved). HR ticket #' + (t ? t.id : '?') + ' created for recognition and balance adjustment.');
+    } catch (err) { toast(err.message, true); }
+  };
+  openModal();
+}
+
+// ------------------------------------------------------------ add complaint
+function openComplaintModal(employeeId) {
+  const e = employees.find(x => x.id === employeeId);
+  $('modalTitle').textContent = 'Add Complaint — ' + (e ? e.full_name : '');
+  $('modalBody').innerHTML =
+    field('Complaint type', '<select id="cType"><option>performance</option><option>conduct</option><option>attendance</option><option>quality</option><option>general</option></select>') +
+    field('Severity', '<select id="cSev"><option>low</option><option selected>medium</option><option>high</option></select>') +
+    field('Description *', '<textarea id="cDesc" rows="3" placeholder="Describe the complaint"></textarea>');
+  modalSaveFn = async () => {
+    const payload = {
+      complaint_type: $('cType').value,
+      severity: $('cSev').value,
+      description: $('cDesc').value.trim()
+    };
+    if (!payload.description) { toast('Description is required', true); return; }
+    try {
+      await api('/api/employees/' + employeeId + '/complaints', { method: 'POST', body: payload });
+      closeModal();
+      await refreshLists();
+      await renderEmployeeDetail(employeeId, true);
+      toast('Complaint added');
+    } catch (err) { toast(err.message, true); }
+  };
+  openModal();
+}
+
+// ============================================================ HR TICKETS
+async function loadTickets() {
+  try {
+    const d = await api('/api/hr/tickets');
+    tickets = d.data || [];
+    renderTickets();
+  } catch (e) { toast(e.message, true); }
+}
+function renderTickets() {
+  const body = $('ticketsBody');
+  if (!tickets.length) {
+    body.innerHTML = '<tr><td colspan="8" class="empty-row">No HR tickets yet.</td></tr>';
+    return;
+  }
+  body.innerHTML = tickets.map(t =>
+    '<tr>' +
+      '<td>' + t.id + '</td>' +
+      '<td><span class="badge ' + (t.ticket_type === 'leave_registration' ? 'b-purple' : 'b-blue') + '">' + esc(t.ticket_type) + '</span></td>' +
+      '<td>' + esc(t.employee_name || '—') + '</td>' +
+      '<td>' + esc(t.title) + '</td>' +
+      '<td style="max-width:340px">' + esc(t.description) + '</td>' +
+      '<td><span class="badge ' + statusBadge(t.status) + '">' + esc(t.status) + '</span></td>' +
+      '<td>' + esc((t.created_at || '').substring(0, 16)) + '</td>' +
+      '<td class="row-actions">' +
+        (t.status !== 'closed'
+          ? '<button class="btn btn-ghost btn-sm" onclick="closeTicket(' + t.id + ')">Close</button>'
+          : '') +
+      '</td>' +
+    '</tr>').join('');
+}
+async function closeTicket(id) {
+  try {
+    await api('/api/hr/tickets/' + id, { method: 'PATCH', body: { status: 'closed' } });
+    await loadTickets();
+    toast('Ticket closed');
+  } catch (e) { toast(e.message, true); }
+}
+
+// ============================================================ MODAL helpers
+function field(label, inner) {
+  return '<div class="field"><label>' + label + '</label>' + inner + '</div>';
+}
+function openModal() {
+  $('modalBackdrop').classList.remove('hidden');
+  $('modalSave').onclick = () => { if (modalSaveFn) modalSaveFn(); };
+}
+function closeModal() {
+  $('modalBackdrop').classList.add('hidden');
+  $('modalBody').innerHTML = '';
+  modalSaveFn = null;
+}
+
+// ============================================================ init
+(async function init() {
+  if (token) {
+    try { await enterApp(); return; } catch (e) { /* fall through to login */ }
+  }
+  showLogin();
+})();
+</script>
 </body>
 </html>
