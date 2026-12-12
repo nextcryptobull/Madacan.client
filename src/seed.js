@@ -56,57 +56,38 @@ const CONTRACTS = {
         { po_number: 'AC-PO-2002', description: 'Line maintenance H2', amount: 48000, order_date: '2024-08-10', status: 'received' }
       ] },
     { contract_number: 'AC-C-2024-011', contract_type: 'Audit', client_name: 'Northwind Logistics', start_date: '2024-04-01', end_date: '2024-10-31', value_amount: 35000, status: 'completed', employee: 'Lucia Njeri',
-      pos: [ { po_number: 'AC-PO-2003', description: 'Quality audit', amount: 35000, order_date: '2024-04-05', status: 'closed' } ] }
+      pos: [ { po_number: 'AC-PO-2003', description: 'Quality audit phase 1', amount: 35000, order_date: '2024-04-15', status: 'received' } ] }
   ],
   'Northwind Logistics': [
-    { contract_number: 'NW-C-2024-020', contract_type: 'Staffing', client_name: 'Madacan Group', start_date: '2024-05-01', end_date: '2025-04-30', value_amount: 150000, status: 'active', employee: 'Tom Barasa',
+    { contract_number: 'NL-C-2024-020', contract_type: 'Service Agreement', client_name: 'Madacan Group', start_date: '2024-01-01', end_date: '2024-12-31', value_amount: 150000, status: 'active', employee: 'Tom Barasa',
       pos: [
-        { po_number: 'NW-PO-3001', description: 'Drivers staffing', amount: 75000, order_date: '2024-05-02', status: 'received' },
-        { po_number: 'NW-PO-3002', description: 'Dispatch staffing', amount: 75000, order_date: '2024-11-02', status: 'open' }
+        { po_number: 'NL-PO-3001', description: 'Fleet services Q1', amount: 50000, order_date: '2024-01-20', status: 'received' },
+        { po_number: 'NL-PO-3002', description: 'Fleet services Q2', amount: 50000, order_date: '2024-04-20', status: 'received' }
       ] }
   ]
 };
 
-const LEAVE_BALANCES = {
-  // company -> employee -> { entitlement, used }
-  'Madacan Group': {
-    'Kwame Mensah': { entitlement: 24, used: 5 },
-    'Amina Yusuf': { entitlement: 20, used: 8 },
-    'Grace Wachira': { entitlement: 20, used: 2 }
-  },
-  'Acme Industries': {
-    'Peter Mwangi': { entitlement: 22, used: 10 },
-    'Lucia Njeri': { entitlement: 20, used: 0 }
-  },
-  'Northwind Logistics': {
-    'Tom Barasa': { entitlement: 20, used: 4 },
-    'Zawadi Otieno': { entitlement: 18, used: 1 }
-  }
-};
-
 const COMPLAINTS = {
   'Madacan Group': [
-    { employee: 'Kwame Mensah', complaint_type: 'performance', description: 'Missed two site inspections in October', severity: 'medium', status: 'received' },
-    { employee: 'Grace Wachira', complaint_type: 'conduct', description: 'Delayed monthly reconciliation by a week', severity: 'low', status: 'resolved' }
+    { employee: 'Kwame Mensah', complaint_type: 'performance', description: 'Missed two consecutive project reporting deadlines.', severity: 'medium', status: 'received' },
+    { employee: 'Amina Yusuf', complaint_type: 'conduct', description: 'Positive feedback from the onboarding team; no action required.', severity: 'low', status: 'resolved' }
   ],
   'Acme Industries': [
-    { employee: 'Peter Mwangi', complaint_type: 'attendance', description: 'Repeated late arrivals during morning shift', severity: 'medium', status: 'pending' }
-  ]
+    { employee: 'Peter Mwangi', complaint_type: 'attendance', description: 'Late arrival reported on 2024-05-12.', severity: 'low', status: 'received' }
+  ],
+  'Northwind Logistics': []
 };
 
 const HR_TICKETS = {
   'Madacan Group': [
-    { employee: 'Kwame Mensah', ticket_type: 'leave_registration',
-      title: 'Leave approved – recognize and register for balance adjustment',
-      description: 'Annual leave (5 days) approved by the company client. HR must recognize this leave and register it in the system for leave balance adjustment.',
-      status: 'open' }
-  ]
+    { employee: 'Kwame Mensah', ticket_type: 'complaint_review', title: 'Review performance complaint', description: 'Please review and acknowledge the performance complaint for Kwame Mensah.', status: 'open' },
+    { employee: null, ticket_type: 'general', title: 'Update employee records', description: 'Quarterly employee record verification required.', status: 'open' }
+  ],
+  'Acme Industries': [
+    { employee: 'Peter Mwangi', ticket_type: 'complaint_review', title: 'Review attendance complaint', description: 'Attendance complaint requires HR acknowledgement.', status: 'open' }
+  ],
+  'Northwind Logistics': []
 };
-
-async function tableCount(table) {
-  const rows = await query(`SELECT COUNT(*) AS n FROM ${table}`);
-  return rows[0].n;
-}
 
 async function getCompanyId(name) {
   const rows = await query('SELECT id FROM companies WHERE name = ?', [name]);
@@ -118,31 +99,23 @@ async function getEmployeeId(companyId, fullName) {
   return rows.length ? rows[0].id : null;
 }
 
-async function seedIfEmpty() {
-  const userCount = await tableCount('client_users');
-  if (userCount > 0) {
-    console.log('Database already seeded (client_users non-empty); skipping seed.');
-    return;
-  }
+async function seedIfEmpty(hashPassword) {
+  const existing = await query('SELECT COUNT(*) AS n FROM companies');
+  if (Number(existing[0].n) > 0) return;
 
-  console.log('Seeding database with demo data...');
-
-  // Companies
   for (const c of COMPANIES) {
-    await run('INSERT INTO companies (name) VALUES (?)', [c.name]);
+    await run('INSERT OR IGNORE INTO companies (name) VALUES (?)', [c.name]);
   }
 
-  // Client users (scrypt hash + plaintext note in README)
-  const { hashPassword } = require('./auth');
   for (const u of USERS) {
     const companyId = await getCompanyId(u.company);
+    const passwordHash = await hashPassword(u.password);
     await run(
-      'INSERT INTO client_users (username, password_hash, full_name, position, company_id, role) VALUES (?,?,?,?,?,?)',
-      [u.username, hashPassword(u.password), u.full_name, u.position, companyId, 'client']
+      'INSERT OR IGNORE INTO client_users (username, password_hash, full_name, position, company_id) VALUES (?,?,?,?,?)',
+      [u.username, passwordHash, u.full_name, u.position, companyId]
     );
   }
 
-  // Employees
   for (const [companyName, list] of Object.entries(EMPLOYEES)) {
     const companyId = await getCompanyId(companyName);
     for (const e of list) {
@@ -150,38 +123,29 @@ async function seedIfEmpty() {
         'INSERT INTO employees (company_id, full_name, position, department, email, phone, status) VALUES (?,?,?,?,?,?,?)',
         [companyId, e.full_name, e.position, e.department, e.email, e.phone, 'active']
       );
+      const employeeId = await getEmployeeId(companyId, e.full_name);
+      await run(
+        'INSERT INTO leave_balances (company_id, employee_id, year, entitlement_days, used_days) VALUES (?,?,?,?,?)',
+        [companyId, employeeId, YEAR, 0, 0]
+      );
     }
   }
 
-  // Leave balances
-  for (const [companyName, byEmployee] of Object.entries(LEAVE_BALANCES)) {
-    const companyId = await getCompanyId(companyName);
-    for (const [employeeName, b] of Object.entries(byEmployee)) {
-      const employeeId = await getEmployeeId(companyId, employeeName);
-      if (employeeId) {
-        await run(
-          'INSERT INTO leave_balances (company_id, employee_id, year, entitlement_days, used_days) VALUES (?,?,?,?,?)',
-          [companyId, employeeId, YEAR, b.entitlement, b.used]
-        );
-      }
-    }
-  }
-
-  // Contracts + POs
   for (const [companyName, list] of Object.entries(CONTRACTS)) {
     const companyId = await getCompanyId(companyName);
     for (const c of list) {
       const employeeId = c.employee ? await getEmployeeId(companyId, c.employee) : null;
       await run(
-        'INSERT INTO contracts (company_id, employee_id, contract_number, contract_type, client_name, start_date, end_date, value_amount, currency, status, notes) VALUES (?,?,?,?,?,?,?,?,?,?,?)',
-        [companyId, employeeId, c.contract_number, c.contract_type, c.client_name, c.start_date, c.end_date, c.value_amount, 'USD', c.status, '']
+        `INSERT INTO contracts (company_id, employee_id, contract_number, contract_type, client_name, start_date, end_date, value_amount, status)
+         VALUES (?,?,?,?,?,?,?,?,?)`,
+        [companyId, employeeId, c.contract_number, c.contract_type, c.client_name, c.start_date, c.end_date, c.value_amount, c.status]
       );
       const contractRows = await query('SELECT id FROM contracts WHERE company_id = ? AND contract_number = ?', [companyId, c.contract_number]);
       const contractId = contractRows[0].id;
       for (const po of c.pos || []) {
         await run(
-          'INSERT INTO purchase_orders (company_id, contract_id, po_number, description, amount, currency, order_date, status) VALUES (?,?,?,?,?,?,?,?)',
-          [companyId, contractId, po.po_number, po.description, po.amount, 'USD', po.order_date, po.status]
+          'INSERT INTO purchase_orders (company_id, contract_id, po_number, description, amount, order_date, status) VALUES (?,?,?,?,?,?,?)',
+          [companyId, contractId, po.po_number, po.description, po.amount, po.order_date, po.status]
         );
       }
     }
@@ -242,7 +206,7 @@ async function adoptLegacyRows() {
     );
     const newId = await getEmployeeId(companyId, fullName);
     await run('INSERT INTO leave_balances (company_id, employee_id, year, entitlement_days, used_days) VALUES (?,?,?,?,?)',
-      [companyId, newId, YEAR, 20, 0]);
+      [companyId, newId, YEAR, 0, 0]);
     adopted++;
   }
 

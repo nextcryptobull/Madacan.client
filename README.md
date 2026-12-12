@@ -51,6 +51,8 @@ PORT=3000
 # Optional – remote Turso database (falls back to a local SQLite file)
 TURSO_DATABASE_URL=libsql://your-database-name
 TURSO_AUTH_TOKEN=your-auth-token-here
+# Shared with HRWorkspace for automatic leave entitlement updates
+HR_LEAVE_SYNC_SECRET=change-me-to-a-long-random-string
 ```
 
 ## Tests
@@ -97,6 +99,14 @@ client's own company data.
 - `DELETE /api/purchase-orders/:id`
 
 ### Leave
+- Entitlement defaults to **0** until HRWorkspace supplies a monthly balance. The
+  most recent month explicitly entered by HR becomes the entitlement automatically;
+  the client displays that source month and keeps `used_days` unchanged.
+- `POST /api/integrations/hr/leave-entitlement` — server-to-server endpoint secured
+  with `Authorization: Bearer $HR_LEAVE_SYNC_SECRET`. HRWorkspace calls this endpoint
+  after a monthly balance is saved. HRWorkspace scopes matching to its configured
+  `MADACAN_CLIENT_COMPANY_NAME`; initial employee matching uses unique email or
+  full name, and subsequent updates use the stored HR employee ID.
 - `GET  /api/employees/:id/leaves` — leave records + current balance
 - `POST /api/employees/:id/leaves` — `{ leave_type, start_date, end_date, days?, reason? }`
   Creates the leave as **approved**, increases `used_days`, and opens an HR

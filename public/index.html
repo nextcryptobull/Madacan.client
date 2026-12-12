@@ -75,144 +75,142 @@ a { color: #5b6ee0; }
 .page { max-width: 1280px; margin: 0 auto; padding: 18px 20px 40px; }
 .card { background: white; border-radius: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.12); padding: 22px; margin-bottom: 18px; }
 .card h2 { font-size: 19px; margin-bottom: 4px; }
-.card .card-sub { color: #777; font-size: 13px; margin-bottom: 16px; }
-.card-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
-.card-head h2 { margin-bottom: 0; }
-
-.emp-nav { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 18px; }
-.emp-nav label { font-size: 13px; font-weight: 600; color: #555; }
-.emp-nav select { padding: 9px 12px; border: 1px solid #ddd; border-radius: 8px; font-size: 14px; min-width: 260px; background: white; }
+.card .card-sub { color: #777; font-size: 13px; margin-bottom: 18px; }
+.section-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 6px; flex-wrap: wrap; }
 
 /* ---------- tables ---------- */
-.tbl-wrap { overflow-x: auto; }
-table.data { width: 100%; border-collapse: collapse; font-size: 13.5px; }
-table.data th {
-  text-align: left; padding: 9px 10px; background: #f5f6fa; color: #555;
-  font-size: 12px; text-transform: uppercase; letter-spacing: .4px; border-bottom: 2px solid #e3e6ef; white-space: nowrap;
-}
-table.data td { padding: 9px 10px; border-bottom: 1px solid #eef0f5; vertical-align: middle; }
-table.data tr:hover td { background: #fafbff; }
-.row-actions { white-space: nowrap; text-align: right; }
-.row-actions .btn { margin-left: 6px; }
-.empty-row { text-align: center; color: #999; padding: 22px !important; }
-.muted { color: #999; }
-
-/* ---------- badges ---------- */
-.badge { display: inline-block; padding: 2px 9px; border-radius: 12px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th { text-align: left; padding: 10px 12px; background: #f7f8fc; color: #666; font-weight: 600; white-space: nowrap; border-bottom: 2px solid #eee; }
+td { padding: 11px 12px; border-bottom: 1px solid #f0f0f0; vertical-align: middle; }
+tr:hover td { background: #fafbff; }
+.empty-row { text-align: center; color: #999; padding: 28px; }
+.row-actions { white-space: nowrap; }
+.row-actions .btn { margin-right: 4px; }
+.badge { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; text-transform: capitalize; white-space: nowrap; }
 .b-green { background: #e8f5e9; color: #2e7d32; }
+.b-orange { background: #fff3e0; color: #e65100; }
 .b-blue { background: #e3f2fd; color: #1565c0; }
 .b-red { background: #ffebee; color: #c62828; }
-.b-orange { background: #fff3e0; color: #e65100; }
-.b-gray { background: #f0f0f0; color: #757575; }
-.b-purple { background: #f3e8ff; color: #7b1fa2; }
+.b-gray { background: #f0f0f0; color: #666; }
+.b-purple { background: #f3e5f5; color: #6a1b9a; }
+
+/* ---------- employees ---------- */
+.emp-layout { display: grid; grid-template-columns: 290px 1fr; gap: 18px; align-items: start; }
+@media (max-width: 900px) { .emp-layout { grid-template-columns: 1fr; } }
+.emp-list { background: white; border-radius: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); overflow: hidden; }
+.emp-list-header { padding: 14px 16px; background: #f7f8fc; font-weight: 700; font-size: 14px; border-bottom: 1px solid #eee; display: flex; justify-content: space-between; }
+.emp-list-header .count { color: #667eea; }
+.emp-item { padding: 12px 16px; border-bottom: 1px solid #f2f2f2; cursor: pointer; transition: background .12s; }
+.emp-item:hover { background: #f4f6ff; }
+.emp-item.active { background: #e9edff; border-left: 3px solid #667eea; }
+.emp-item .nm { font-weight: 600; font-size: 13px; }
+.emp-item .mt { color: #888; font-size: 12px; margin-top: 2px; }
+.emp-item .tags { margin-top: 6px; }
+.emp-toolbar { display: flex; gap: 10px; align-items: center; margin-bottom: 16px; flex-wrap: wrap; }
+.emp-toolbar select { flex: 1; min-width: 220px; padding: 10px 12px; border: 1px solid #ddd; border-radius: 8px; font-size: 14px; background: white; }
+.emp-detail { background: white; border-radius: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); padding: 24px; min-height: 400px; }
+.detail-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 360px; color: #aaa; }
+.detail-empty .big { font-size: 44px; margin-bottom: 10px; }
+.emp-detail-head { display: flex; align-items: center; gap: 16px; padding-bottom: 18px; border-bottom: 1px solid #eee; margin-bottom: 20px; }
+.avatar { width: 58px; height: 58px; border-radius: 50%; background: linear-gradient(135deg,#667eea,#764ba2); color: white; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 700; flex-shrink: 0; }
+.emp-detail-head h3 { font-size: 20px; margin-bottom: 3px; }
+.emp-detail-head .role { color: #777; font-size: 13px; }
+.info-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(200px,1fr)); gap: 14px; margin-bottom: 22px; }
+.info-item .lbl { font-size: 11px; text-transform: uppercase; letter-spacing: .5px; color: #999; margin-bottom: 3px; }
+.info-item .val { font-size: 14px; font-weight: 500; word-break: break-word; }
+.subsection { margin-top: 24px; }
+.subsection-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 10px; flex-wrap: wrap; }
+.subsection-head h4 { font-size: 15px; }
+.leave-cards { display: grid; grid-template-columns: repeat(auto-fit,minmax(120px,1fr)); gap: 12px; margin-bottom: 12px; }
+.leave-card { background: #f7f8fc; border-radius: 10px; padding: 16px; text-align: center; }
+.leave-card .num { font-size: 28px; font-weight: 700; }
+.leave-card .lbl { font-size: 12px; color: #888; margin-top: 4px; }
+.leave-card.entitlement .num { color: #667eea; }
+.leave-card.used .num { color: #e65100; }
+.leave-card.remaining .num { color: #2e7d32; }
+.leave-caption { color: #888; font-size: 12px; margin-bottom: 12px; }
+.leave-row { background: #f9fafc; border-radius: 8px; padding: 10px 14px; margin-bottom: 8px; font-size: 13px; display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; align-items: center; }
+.complaint-row { background: #fff8f8; border: 1px solid #ffe0e0; border-radius: 8px; padding: 12px 14px; margin-bottom: 8px; font-size: 13px; }
+.complaint-row .meta { display: flex; gap: 8px; align-items: center; margin-bottom: 4px; flex-wrap: wrap; }
+.complaint-row .date { color: #999; font-size: 11px; margin-left: auto; }
+.complaint-row .desc { color: #555; }
 
 /* ---------- modal ---------- */
-.modal-backdrop {
-  position: fixed; inset: 0; background: rgba(20,20,40,0.55); z-index: 50;
-  display: flex; align-items: flex-start; justify-content: center; padding: 40px 16px; overflow-y: auto;
-}
-.modal { background: white; border-radius: 14px; width: 100%; max-width: 560px; padding: 24px; box-shadow: 0 20px 50px rgba(0,0,0,0.35); }
-.modal h3 { font-size: 18px; margin-bottom: 16px; }
-.modal .actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
-.modal .hint { font-size: 12px; color: #999; margin-top: 6px; }
-
-/* ---------- employees layout ---------- */
-.emp-layout { display: grid; grid-template-columns: 340px 1fr; gap: 18px; align-items: start; }
-@media (max-width: 900px) { .emp-layout { grid-template-columns: 1fr; } }
-.emp-list-card { padding: 0; overflow: hidden; }
-.emp-list-head { padding: 14px 18px; border-bottom: 1px solid #eef0f5; font-weight: 700; font-size: 15px; display: flex; justify-content: space-between; align-items: center; }
-.emp-list { max-height: 640px; overflow-y: auto; }
-.emp-item { padding: 13px 18px; border-bottom: 1px solid #f2f3f8; cursor: pointer; transition: background .15s; }
-.emp-item:hover { background: #f4f6ff; }
-.emp-item.active { background: #e9ecff; border-left: 4px solid #667eea; padding-left: 14px; }
-.emp-item .nm { font-weight: 700; font-size: 14.5px; }
-.emp-item .mt { color: #8a8fa3; font-size: 12.5px; margin-top: 3px; }
-.emp-item .tags { margin-top: 7px; display: flex; gap: 6px; flex-wrap: wrap; }
-
-.detail-head {
-  padding: 18px 22px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white;
-  display: flex; align-items: center; gap: 14px; flex-wrap: wrap; border-radius: 12px 12px 0 0;
-}
-.detail-head h2 { font-size: 21px; }
-.detail-head .sub { opacity: .92; font-size: 13px; margin-top: 3px; }
-.back-btn { background: rgba(255,255,255,0.22); border: none; color: white; padding: 8px 16px; border-radius: 8px; cursor: pointer; font-weight: 700; font-size: 13px; font-family: inherit; }
-.back-btn:hover { background: rgba(255,255,255,0.35); }
-.detail-body { padding: 22px; }
-.detail-body h3 { font-size: 15px; color: #333; margin: 22px 0 12px; padding-bottom: 7px; border-bottom: 2px solid #f0f1f7; }
-.detail-body h3:first-child { margin-top: 0; }
-.info-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
-.info-item { background: #f8f9fc; padding: 11px 13px; border-radius: 9px; }
-.info-item .lb { font-size: 11.5px; color: #8a8fa3; margin-bottom: 3px; text-transform: uppercase; letter-spacing: .4px; }
-.info-item .vl { font-size: 14.5px; font-weight: 600; }
-
-/* leave balance hero */
-.balance-box { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 4px; }
-.balance-cell { border-radius: 10px; padding: 14px; text-align: center; }
-.balance-cell .num { font-size: 26px; font-weight: 800; line-height: 1.1; }
-.balance-cell .cap { font-size: 11.5px; margin-top: 4px; opacity: .85; }
-.bc-ent { background: #e3f2fd; color: #1565c0; }
-.bc-used { background: #fff3e0; color: #e65100; }
-.bc-rem { background: #e8f5e9; color: #2e7d32; }
-.balance-actions { margin: 14px 0 4px; }
-
-/* lists inside employee detail */
-.record { border: 1px solid #edeff5; border-radius: 9px; padding: 12px 14px; margin-bottom: 9px; background: white; }
-.record .rec-top { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; align-items: center; }
-.record .rec-title { font-weight: 700; font-size: 13.5px; }
-.record .rec-meta { font-size: 12.5px; color: #667; margin-top: 5px; }
-.rec-list { margin-top: 4px; }
-
-.toast {
-  position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); z-index: 99;
-  background: #333; color: white; border-radius: 10px; padding: 11px 22px; font-size: 14px;
-  box-shadow: 0 8px 24px rgba(0,0,0,0.3); max-width: 90vw;
-}
-.toast.err { background: #c62828; }
+.modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.45); display: flex; align-items: center; justify-content: center; z-index: 100; padding: 20px; }
+.modal { background: white; border-radius: 14px; width: 100%; max-width: 520px; max-height: 90vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(0,0,0,0.3); }
+.modal-header { display: flex; justify-content: space-between; align-items: center; padding: 20px 24px; border-bottom: 1px solid #eee; }
+.modal-header h3 { font-size: 17px; }
+.modal-close { background: none; border: none; font-size: 22px; cursor: pointer; color: #999; line-height: 1; }
+.modal-body { padding: 24px; }
+.modal-footer { padding: 16px 24px; border-top: 1px solid #eee; display: flex; justify-content: flex-end; gap: 10px; }
 .hidden { display: none !important; }
-.loading-msg { padding: 30px; text-align: center; color: #999; }
 
-@media (max-width: 640px) {
-  .page { padding: 12px 10px 30px; }
-  .card { padding: 16px; }
-  .modal-backdrop { padding: 16px 8px; }
-}
+/* ---------- toast ---------- */
+#toast { position: fixed; bottom: 24px; right: 24px; background: #333; color: white; padding: 14px 22px; border-radius: 10px; font-size: 14px; z-index: 200; box-shadow: 0 6px 24px rgba(0,0,0,0.25); max-width: 420px; }
+#toast.error { background: #c62828; }
+.loading-msg { text-align: center; color: #999; padding: 32px; font-size: 14px; }
 </style>
 </head>
 <body>
 
-<!-- ================= AUTH ================= -->
+<!-- ================= LOGIN ================= -->
 <div id="loginView" class="login-wrap">
   <div class="login-card">
-    <img class="auth-logo" src="data:image/png;base64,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" alt="MADACAN SARL">
+    <img class="auth-logo" src="/madacan-logo.png" alt="Madacan">
     <h1>Madacan Client Portal</h1>
     <p class="sub" id="authSubtitle">Sign in with your company client account.</p>
-    <div id="loginError" class="form-error hidden" role="alert"></div>
+    <div id="loginError" class="form-error hidden"></div>
+
     <form id="loginForm" onsubmit="return doLogin(event)">
       <div class="field">
-        <label for="loginUser">Username</label>
-        <input id="loginUser" autocomplete="username" placeholder="e.g. client1" required>
+        <label>Username</label>
+        <input id="loginUser" autocomplete="username" required placeholder="e.g. client1">
       </div>
       <div class="field">
-        <label for="loginPass">Password</label>
-        <input id="loginPass" type="password" autocomplete="current-password" placeholder="••••••••" required>
+        <label>Password</label>
+        <input id="loginPass" type="password" autocomplete="current-password" required placeholder="••••••••">
       </div>
-      <button class="btn btn-primary btn-block" type="submit" id="loginBtn">Sign in</button>
+      <button id="loginBtn" class="btn btn-primary btn-block" type="submit">Sign in</button>
     </form>
+
     <form id="signupForm" class="hidden" onsubmit="return doSignup(event)">
-      <div class="field"><label for="signupName">Full name</label><input id="signupName" autocomplete="name" maxlength="120" required></div>
-      <div class="field"><label for="signupPosition">Position</label><input id="signupPosition" autocomplete="organization-title" maxlength="120" required></div>
-      <div class="field"><label for="signupCompany">Company</label><input id="signupCompany" autocomplete="organization" maxlength="160" required></div>
-      <div class="field"><label for="signupUser">Username</label><input id="signupUser" autocomplete="username" pattern="[A-Za-z0-9._\-]{3,64}" title="3-64 letters, numbers, dots, underscores or hyphens" required></div>
-      <div class="field"><label for="signupPass">Password</label><input id="signupPass" type="password" autocomplete="new-password" minlength="8" maxlength="128" required></div>
-      <div class="field"><label for="signupConfirm">Confirm password</label><input id="signupConfirm" type="password" autocomplete="new-password" minlength="8" maxlength="128" required></div>
-      <button class="btn btn-primary btn-block" type="submit" id="signupBtn">Create client account</button>
+      <div class="field">
+        <label>Full name</label>
+        <input id="signupName" autocomplete="name" required placeholder="Your full name">
+      </div>
+      <div class="field">
+        <label>Position</label>
+        <input id="signupPosition" required placeholder="e.g. Operations Manager">
+      </div>
+      <div class="field">
+        <label>Company</label>
+        <input id="signupCompany" autocomplete="organization" required placeholder="Your company name">
+      </div>
+      <div class="field">
+        <label>Username</label>
+        <input id="signupUser" autocomplete="username" required minlength="3" placeholder="Letters, numbers, dots, _ or -">
+      </div>
+      <div class="field">
+        <label>Password</label>
+        <input id="signupPass" type="password" autocomplete="new-password" required minlength="8" placeholder="At least 8 characters">
+      </div>
+      <div class="field">
+        <label>Confirm password</label>
+        <input id="signupConfirm" type="password" autocomplete="new-password" required minlength="8" placeholder="Repeat your password">
+      </div>
+      <button id="signupBtn" class="btn btn-primary btn-block" type="submit">Create client account</button>
     </form>
+
     <div class="auth-switch">
       <span id="authSwitchText">New company client?</span>
-      <button type="button" id="authSwitchBtn" onclick="showSignup()">Create an account</button>
+      <button id="authSwitchBtn" type="button" onclick="showSignup()">Create an account</button>
     </div>
-    <p class="login-note" id="demoNote">Demo accounts (password <b>client123</b>):<br>
-      client1 — Madacan Group &middot; client2 — Acme Industries &middot; client3 — Northwind Logistics</p>
+
+    <div id="demoNote" class="login-note">
+      Demo accounts: <b>client1</b>, <b>client2</b>, <b>client3</b><br>
+      Password for all: <b>client123</b>
+    </div>
   </div>
 </div>
 
@@ -220,172 +218,160 @@ table.data tr:hover td { background: #fafbff; }
 <div id="appView" class="hidden">
   <div class="topbar">
     <div class="topbar-inner">
-      <div class="brand"><img class="brand-logo" src="data:image/png;base64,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" alt="MADACAN SARL"><span>Client Portal</span></div>
+      <div class="brand">
+        <img class="brand-logo" src="/madacan-logo.png" alt="Madacan">
+        <span>Madacan Client Portal</span>
+      </div>
       <div class="topbar-right">
         <div class="profile-chip">
           <div class="who" id="profileName">—</div>
           <div class="role" id="profileRole">—</div>
         </div>
-        <button class="btn-logout" onclick="logout()">Log out</button>
+        <button class="btn-logout" onclick="logout()">Sign out</button>
       </div>
     </div>
   </div>
 
   <div class="nav-tabs">
-    <button class="nav-tab" id="tabContracts" onclick="showTab('contracts')">Contracts &amp; POs</button>
-    <button class="nav-tab" id="tabEmployees" onclick="showTab('employees')">Employees</button>
-    <button class="nav-tab" id="tabTickets" onclick="showTab('tickets')">HR Tickets</button>
+    <button id="tabContracts" class="nav-tab active" onclick="showTab('contracts')">Contracts &amp; POs</button>
+    <button id="tabEmployees" class="nav-tab" onclick="showTab('employees')">Employees</button>
+    <button id="tabTickets" class="nav-tab" onclick="showTab('tickets')">HR Tickets</button>
   </div>
 
   <div class="page">
 
-    <!-- ========== CONTRACTS & POs TAB ========== -->
-    <section id="viewContracts">
+    <!-- CONTRACTS & POs -->
+    <div id="viewContracts">
       <div class="card">
-        <div class="card-head">
-          <div>
-            <h2>Contracts</h2>
-            <div class="card-sub">Your company's contracts. Add, edit or delete any record.</div>
-          </div>
+        <div class="section-header">
+          <h2>Contracts</h2>
           <button class="btn btn-primary" onclick="openContractModal()">+ Add Contract</button>
         </div>
-        <div class="tbl-wrap">
-          <table class="data" id="contractsTable">
-            <thead>
-              <tr>
-                <th>Contract #</th><th>Type</th><th>Client</th><th>Assigned Employee</th>
-                <th>Start</th><th>End</th><th>Status</th><th style="text-align:right">Actions</th>
-              </tr>
-            </thead>
-            <tbody id="contractsBody"></tbody>
+        <p class="card-sub">Service agreements and offers linked to your company.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr>
+              <th>Contract #</th><th>Type</th><th>Client</th><th>Employee</th>
+              <th>Start</th><th>End</th><th>Status</th><th>Actions</th>
+            </tr></thead>
+            <tbody id="contractsBody"><tr><td colspan="8" class="empty-row">Loading…</td></tr></tbody>
           </table>
         </div>
       </div>
 
       <div class="card">
-        <div class="card-head">
-          <div>
-            <h2>Purchase Orders</h2>
-            <div class="card-sub">POs issued against your contracts. Add, edit or delete any record.</div>
-          </div>
-          <button class="btn btn-primary" onclick="openPoModal()">+ Add PO</button>
+        <div class="section-header">
+          <h2>Purchase Orders</h2>
+          <button class="btn btn-primary" onclick="openPOModal()">+ Add PO</button>
         </div>
-        <div class="tbl-wrap">
-          <table class="data" id="poTable">
-            <thead>
-              <tr>
-                <th>PO #</th><th>Contract</th><th>Description</th><th>Order Date</th><th>Status</th><th style="text-align:right">Actions</th>
-              </tr>
-            </thead>
-            <tbody id="poBody"></tbody>
+        <p class="card-sub">Purchase orders associated with your contracts.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr>
+              <th>PO #</th><th>Contract</th><th>Description</th><th>Amount</th>
+              <th>Order date</th><th>Status</th><th>Actions</th>
+            </tr></thead>
+            <tbody id="poBody"><tr><td colspan="7" class="empty-row">Loading…</td></tr></tbody>
           </table>
         </div>
       </div>
-    </section>
+    </div>
 
-    <!-- ========== EMPLOYEES TAB ========== -->
-    <section id="viewEmployees" class="hidden">
-      <div class="card">
-        <div class="emp-nav">
-          <label for="employeeJump">Go to employee:</label>
-          <select id="employeeJump" onchange="jumpToEmployee(this.value)">
-            <option value="">— Select an employee —</option>
-          </select>
-          <span class="muted" style="font-size:12.5px">Selecting an employee opens their Employee Info.</span>
-        </div>
+    <!-- EMPLOYEES -->
+    <div id="viewEmployees" class="hidden">
+      <div class="emp-toolbar">
+        <select id="employeeJump" onchange="jumpToEmployee(this.value)">
+          <option value="">— Select an employee —</option>
+        </select>
+        <button class="btn btn-ghost" onclick="backToList()">Back to List</button>
       </div>
       <div class="emp-layout">
-        <div class="card emp-list-card">
-          <div class="emp-list-head">
-            <span>Employee List</span>
-            <span class="badge b-blue" id="empCount">0</span>
-          </div>
-          <div id="employeeList" class="emp-list"><div class="loading-msg">Loading…</div></div>
+        <div class="emp-list">
+          <div class="emp-list-header"><span>Employees</span><span class="count" id="empCount">0</span></div>
+          <div id="employeeList"><div class="loading-msg">Loading…</div></div>
         </div>
-        <div id="employeeDetail" class="card" style="padding:0">
-          <div class="detail-empty" style="padding:60px 20px;text-align:center;color:#999;">
+        <div class="emp-detail" id="employeeDetail">
+          <div class="detail-empty">
+            <div class="big">👤</div>
             <p>Select an employee from the list or the dropdown above.</p>
           </div>
         </div>
       </div>
-    </section>
+    </div>
 
-    <!-- ========== HR TICKETS TAB ========== -->
-    <section id="viewTickets" class="hidden">
+    <!-- HR TICKETS -->
+    <div id="viewTickets" class="hidden">
       <div class="card">
-        <div class="card-head">
-          <div>
-            <h2>HR Tickets</h2>
-            <div class="card-sub">
-              Tickets raised for your company. Leave added by a client automatically opens a ticket here:
-              the leave is approved and HR must recognize and register it for balance adjustment.
-            </div>
-          </div>
-          <button class="btn btn-ghost" onclick="loadTickets()">Refresh</button>
-        </div>
-        <div class="tbl-wrap">
-          <table class="data">
-            <thead>
-              <tr><th>#</th><th>Type</th><th>Employee</th><th>Title</th><th>Description</th><th>Status</th><th>Created</th><th style="text-align:right">Actions</th></tr>
-            </thead>
-            <tbody id="ticketsBody"></tbody>
+        <div class="section-header"><h2>HR Tickets</h2></div>
+        <p class="card-sub">Requests submitted to the HR team, including approved leave registrations.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr>
+              <th>#</th><th>Type</th><th>Employee</th><th>Title</th><th>Description</th>
+              <th>Status</th><th>Created</th><th>Actions</th>
+            </tr></thead>
+            <tbody id="ticketsBody"><tr><td colspan="8" class="empty-row">Loading…</td></tr></tbody>
           </table>
         </div>
       </div>
-    </section>
+    </div>
+
   </div>
 </div>
 
-<!-- ================= GENERIC MODAL ================= -->
-<div id="modalBackdrop" class="modal-backdrop hidden" onclick="if(event.target===this) closeModal()">
+<!-- ================= MODAL ================= -->
+<div id="modalBackdrop" class="modal-backdrop hidden">
   <div class="modal">
-    <h3 id="modalTitle">—</h3>
-    <div id="modalBody"></div>
-    <div class="actions">
+    <div class="modal-header">
+      <h3 id="modalTitle">Modal</h3>
+      <button class="modal-close" onclick="closeModal()">&times;</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-footer">
       <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
-      <button class="btn btn-primary" id="modalSave">Save</button>
+      <button class="btn btn-success" id="modalSave">Save</button>
     </div>
   </div>
 </div>
 
-<div id="toast" class="toast hidden"></div>
+<div id="toast" class="hidden"></div>
 
 <script>
-'use strict';
-
 // ------------------------------------------------------------ state
 let token = sessionStorage.getItem('madacan_token') || null;
-let profile = null;            // { user, company }
+let profile = null;
 let employees = [];
 let contracts = [];
 let purchaseOrders = [];
 let tickets = [];
-let activeEmployeeId = null;   // employee whose detail is open
 let activeTab = 'contracts';
+let activeEmployeeId = null;
 let modalSaveFn = null;
 
 // ------------------------------------------------------------ helpers
 function $(id) { return document.getElementById(id); }
 function esc(s) {
-  if (s === null || s === undefined) return '';
-  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
-    .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
-function toast(msg, isErr) {
+function initials(name) {
+  return (name || '?').split(' ').map(w => w[0]).join('').slice(0,2).toUpperCase();
+}
+function toast(msg, isError) {
   const t = $('toast');
   t.textContent = msg;
-  t.className = 'toast' + (isErr ? ' err' : '');
-  clearTimeout(toast._h);
-  toast._h = setTimeout(() => { t.className = 'toast hidden'; }, 3200);
+  t.className = isError ? 'error' : '';
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.classList.add('hidden'), 3500);
 }
-
 async function api(path, opts) {
-  const headers = { 'Content-Type': 'application/json' };
-  if (token) headers['Authorization'] = 'Bearer ' + token;
-  const res = await fetch(path, {
-    method: (opts && opts.method) || 'GET',
+  opts = opts || {};
+  const headers = { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token };
+  const res = await fetch('/api' + path, {
+    method: opts.method || 'GET',
     headers,
-    body: (opts && opts.body !== undefined) ? JSON.stringify(opts.body) : undefined
+    body: opts.body ? JSON.stringify(opts.body) : undefined
   });
   let json = null;
   try { json = await res.json(); } catch (e) { /* non-JSON */ }
@@ -586,31 +572,28 @@ function openContractModal(id) {
     '</div>' +
     field('Status', '<select id="fStatus">' + ['active','pending','completed','archived'].map(s =>
       '<option' + (c && c.status === s ? ' selected' : '') + '>' + s + '</option>').join('') + '</select>') +
+    field('Value', '<input id="fValue" type="number" step="0.01" value="' + (c ? c.value_amount : '') + '">') +
     field('Notes', '<textarea id="fNotes" rows="2">' + esc(c ? c.notes : '') + '</textarea>');
   modalSaveFn = async () => {
     const payload = {
-      contract_number: $('fNum').value.trim(),
-      contract_type: $('fType').value.trim(),
-      client_name: $('fClient').value.trim(),
-      employee_id: $('fEmp').value ? Number($('fEmp').value) : null,
-      start_date: $('fStart').value,
-      end_date: $('fEnd').value,
-      status: $('fStatus').value,
-      notes: $('fNotes').value.trim()
+      contract_number: $('fNum').value.trim(), contract_type: $('fType').value.trim(),
+      client_name: $('fClient').value.trim(), employee_id: $('fEmp').value || null,
+      start_date: $('fStart').value, end_date: $('fEnd').value,
+      status: $('fStatus').value, value_amount: parseFloat($('fValue').value) || 0,
+      notes: $('fNotes').value
     };
     if (!payload.contract_number) { toast('Contract number is required', true); return; }
-    if (c) await api('/api/contracts/' + c.id, { method: 'PUT', body: payload });
-    else await api('/api/contracts', { method: 'POST', body: payload });
-    closeModal();
-    await refreshLists();
-    toast(c ? 'Contract updated' : 'Contract added');
+    try {
+      await api('/api/contracts' + (id ? '/' + id : ''), { method: id ? 'PUT' : 'POST', body: payload });
+      closeModal();
+      await refreshLists();
+      toast(id ? 'Contract updated' : 'Contract created');
+    } catch (e) { toast(e.message, true); }
   };
   openModal();
 }
-
 async function deleteContract(id) {
-  const c = contracts.find(x => x.id === id);
-  if (!confirm('Delete contract ' + c.contract_number + '? Its purchase orders are deleted too.')) return;
+  if (!confirm('Delete this contract and all its purchase orders?')) return;
   try {
     await api('/api/contracts/' + id, { method: 'DELETE' });
     await refreshLists();
@@ -622,59 +605,54 @@ async function deleteContract(id) {
 function renderPOs() {
   const body = $('poBody');
   if (!purchaseOrders.length) {
-    body.innerHTML = '<tr><td colspan="6" class="empty-row">No purchase orders yet. Use “+ Add PO”.</td></tr>';
+    body.innerHTML = '<tr><td colspan="7" class="empty-row">No purchase orders yet. Use “+ Add PO”.</td></tr>';
     return;
   }
   body.innerHTML = purchaseOrders.map(po =>
     '<tr>' +
       '<td><b>' + esc(po.po_number) + '</b></td>' +
-      '<td>' + esc(po.contract_number || '—') + '</td>' +
+      '<td>' + esc(po.contract_number || po.contract_id || '—') + '</td>' +
       '<td>' + esc(po.description || '—') + '</td>' +
+      '<td>' + esc(po.currency || 'USD') + ' ' + Number(po.amount || 0).toLocaleString() + '</td>' +
       '<td>' + esc(po.order_date || '—') + '</td>' +
       '<td><span class="badge ' + statusBadge(po.status) + '">' + esc(po.status) + '</span></td>' +
       '<td class="row-actions">' +
-        '<button class="btn btn-ghost btn-sm" onclick="openPoModal(' + po.id + ')">Edit</button>' +
-        '<button class="btn btn-danger btn-sm" onclick="deletePo(' + po.id + ')">Delete</button>' +
+        '<button class="btn btn-ghost btn-sm" onclick="openPOModal(' + po.id + ')">Edit</button>' +
+        '<button class="btn btn-danger btn-sm" onclick="deletePO(' + po.id + ')">Delete</button>' +
       '</td>' +
     '</tr>').join('');
 }
-
-function openPoModal(id) {
+function openPOModal(id) {
+  if (!contracts.length) { toast('Create a contract first', true); return; }
   const po = id ? purchaseOrders.find(x => x.id === id) : null;
-  if (!po && contracts.length === 0) { toast('Create a contract first', true); return; }
   $('modalTitle').textContent = po ? 'Edit Purchase Order' : 'Add Purchase Order';
-  const cOpts = contracts.map(c =>
-    '<option value="' + c.id + '"' + (po && String(po.contract_id) === String(c.id) ? ' selected' : (!po && contracts.length === 1 ? ' selected' : '')) + '>' +
-    esc(c.contract_number) + '</option>').join('');
+  const contractOpts = contracts.map(c =>
+    '<option value="' + c.id + '"' + (po && po.contract_id === c.id ? ' selected' : '') + '>' + esc(c.contract_number) + '</option>').join('');
   $('modalBody').innerHTML =
-    field('Contract *', '<select id="pContract">' + cOpts + '</select>') +
-    field('PO number *', '<input id="pNum" value="' + esc(po ? po.po_number : '') + '" placeholder="e.g. MG-PO-1042">') +
-    field('Description', '<input id="pDesc" value="' + esc(po ? po.description : '') + '" placeholder="What the PO covers">') +
-    '<div style="display:grid;grid-template-columns:1fr 130px;gap:12px">' +
-      field('Order date', '<input id="pDate" type="date" value="' + esc(po ? po.order_date : '') + '">') +
-      field('Status', '<select id="pStatus">' + ['open','received','closed','cancelled'].map(s =>
-        '<option' + (po && po.status === s ? ' selected' : '') + '>' + s + '</option>').join('') + '</select>') +
-    '</div>';
+    field('PO number *', '<input id="pNum" value="' + esc(po ? po.po_number : '') + '" placeholder="e.g. MG-PO-1004">') +
+    field('Contract', '<select id="pContract">' + contractOpts + '</select>') +
+    field('Description', '<textarea id="pDesc" rows="2">' + esc(po ? po.description : '') + '</textarea>') +
+    field('Amount', '<input id="pAmount" type="number" step="0.01" value="' + (po ? po.amount : '') + '">') +
+    field('Order date', '<input id="pDate" type="date" value="' + esc(po ? po.order_date : '') + '">') +
+    field('Status', '<select id="pStatus">' + ['open','pending','received','closed'].map(s =>
+      '<option' + (po && po.status === s ? ' selected' : '') + '>' + s + '</option>').join('') + '</select>');
   modalSaveFn = async () => {
     const payload = {
-      contract_id: Number($('pContract').value),
-      po_number: $('pNum').value.trim(),
-      description: $('pDesc').value.trim(),
-      order_date: $('pDate').value,
-      status: $('pStatus').value
+      po_number: $('pNum').value.trim(), contract_id: Number($('pContract').value),
+      description: $('pDesc').value, amount: parseFloat($('pAmount').value) || 0,
+      order_date: $('pDate').value, status: $('pStatus').value
     };
     if (!payload.po_number) { toast('PO number is required', true); return; }
-    if (!payload.contract_id) { toast('Contract is required', true); return; }
-    if (po) await api('/api/purchase-orders/' + po.id, { method: 'PUT', body: payload });
-    else await api('/api/purchase-orders', { method: 'POST', body: payload });
-    closeModal();
-    await refreshLists();
-    toast(po ? 'Purchase order updated' : 'Purchase order added');
+    try {
+      await api('/api/purchase-orders' + (id ? '/' + id : ''), { method: id ? 'PUT' : 'POST', body: payload });
+      closeModal();
+      await refreshLists();
+      toast(id ? 'Purchase order updated' : 'Purchase order created');
+    } catch (e) { toast(e.message, true); }
   };
   openModal();
 }
-
-async function deletePo(id) {
+async function deletePO(id) {
   const po = purchaseOrders.find(x => x.id === id);
   if (!confirm('Delete purchase order ' + po.po_number + '?')) return;
   try {
@@ -765,52 +743,63 @@ async function renderEmployeeDetail(id, silent) {
       infoItem('Status', e.status || '—') +
     '</div>';
 
+  const entitlementCaption = lb.source_year && lb.source_month
+    ? 'Entitlement (days, HR balance ' + lb.source_year + '-' + String(lb.source_month).padStart(2, '0') + ')'
+    : 'Entitlement (days, ' + lb.year + ')';
   const balanceHtml =
-    '<div class="balance-box">' +
-      '<div class="balance-cell bc-ent"><div class="num">' + lb.entitlement_days + '</div><div class="cap">Entitlement (days, ' + lb.year + ')</div></div>' +
-      '<div class="balance-cell bc-used"><div class="num">' + lb.used_days + '</div><div class="cap">Used (days)</div></div>' +
-      '<div class="balance-cell bc-rem"><div class="num">' + lb.remaining_days + '</div><div class="cap">Remaining (days)</div></div>' +
+    '<div class="leave-cards">' +
+      '<div class="leave-card entitlement"><div class="num">' + lb.entitlement_days + '</div><div class="lbl">' + entitlementCaption + '</div></div>' +
+      '<div class="leave-card used"><div class="num">' + lb.used_days + '</div><div class="lbl">Used (days)</div></div>' +
+      '<div class="leave-card remaining"><div class="num">' + lb.remaining_days + '</div><div class="lbl">Remaining (days)</div></div>' +
     '</div>' +
-    '<div class="balance-actions"><button class="btn btn-success" onclick="openLeaveModal(' + e.id + ')">+ Add Leave</button></div>';
+    '<div class="leave-caption">' + (lb.source_year && lb.source_month
+      ? 'Automatically synchronized from HRWorkspace for ' + lb.source_year + '-' + String(lb.source_month).padStart(2, '0') + '. Approved leave updates used days only.'
+      : 'Waiting for HRWorkspace to enter a monthly leave balance. Approved leave updates used days only.') + '</div>';
 
-  const leavesHtml = e.leaves.length
-    ? '<div class="rec-list">' + e.leaves.map(l =>
-        '<div class="record"><div class="rec-top"><span class="rec-title">' + esc(l.leave_type) + ' — ' + l.days + ' day(s)</span>' +
-        '<span class="badge b-green">approved</span></div>' +
-        '<div class="rec-meta">' + esc(l.start_date) + ' → ' + esc(l.end_date) + (l.reason ? ' · ' + esc(l.reason) : '') + '</div></div>'
-      ).join('') + '</div>'
-    : '<p class="muted" style="font-size:13px">No leave records yet.</p>';
+  const leaves = e.leaves || [];
+  const leaveHistory = leaves.length
+    ? leaves.map(l =>
+      '<div class="leave-row">' +
+        '<span><b>' + esc(l.leave_type) + '</b> · ' + esc(l.start_date) + ' → ' + esc(l.end_date) + ' (' + l.days + 'd)</span>' +
+        '<span class="badge ' + statusBadge(l.status) + '">' + esc(l.status) + '</span>' +
+      '</div>').join('')
+    : '<p style="color:#999;font-size:13px;">No leave records.</p>';
 
-  const complaintsHtml = e.complaints.length
-    ? '<div class="rec-list">' + e.complaints.map(c =>
-        '<div class="record"><div class="rec-top"><span class="rec-title">' + esc(c.complaint_type) + '</span>' +
-        '<span><span class="badge ' + sevBadge(c.severity) + '">' + esc(c.severity) + '</span> <span class="badge ' + statusBadge(c.status) + '">' + esc(c.status) + '</span></span></div>' +
-        '<div class="rec-meta">' + esc(c.description) + '</div></div>'
-      ).join('') + '</div>'
-    : '<p class="muted" style="font-size:13px">No complaints recorded.</p>';
+  const complaints = e.complaints || [];
+  const complaintsHtml = complaints.length
+    ? complaints.map(c =>
+      '<div class="complaint-row">' +
+        '<div class="meta">' +
+          '<span class="badge b-red">' + esc(c.complaint_type) + '</span>' +
+          '<span class="badge b-orange">' + esc(c.severity) + '</span>' +
+          '<span class="badge b-gray">' + esc(c.status) + '</span>' +
+          '<span class="date">' + esc((c.created_at || '').substring(0,10)) + '</span>' +
+        '</div>' +
+        '<div class="desc">' + esc(c.description) + '</div>' +
+      '</div>').join('')
+    : '<p style="color:#999;font-size:13px;">No complaints on record.</p>';
 
   $('employeeDetail').innerHTML =
-    '<div class="detail-head">' +
-      '<button class="back-btn" onclick="backToList()">&#8592; Back to List</button>' +
-      '<div><h2>' + esc(e.full_name) + '</h2><div class="sub">' + esc(e.position || '') + ' · ' + esc(e.department || '') + '</div></div>' +
+    '<div class="emp-detail-head">' +
+      '<div class="avatar">' + initials(e.full_name) + '</div>' +
+      '<div><h3>' + esc(e.full_name) + '</h3><div class="role">' + esc(e.position) + (e.department ? ' · ' + esc(e.department) : '') + '</div></div>' +
     '</div>' +
-    '<div class="detail-body">' +
-      '<h3>Employee Information</h3>' + infoGrid +
-      '<h3>Leave Balance</h3>' + balanceHtml +
-      '<h3>Leave Records</h3>' + leavesHtml +
-      '<h3>Complaints</h3>' +
+    infoGrid +
+    '<div class="subsection">' +
+      '<div class="subsection-head"><h4>Leave Balance</h4>' +
+        '<button class="btn btn-primary btn-sm" onclick="openLeaveModal(' + e.id + ')">+ Add Leave</button></div>' +
+      balanceHtml +
+      '<h4 style="margin:14px 0 8px;font-size:13px;">Leave History</h4>' + leaveHistory +
+    '</div>' +
+    '<div class="subsection">' +
+      '<div class="subsection-head"><h4>Complaints</h4>' +
+        '<button class="btn btn-danger btn-sm" onclick="openComplaintModal(' + e.id + ')">+ Add Complaint</button></div>' +
       complaintsHtml +
-      '<div style="margin-top:12px"><button class="btn btn-danger" onclick="openComplaintModal(' + e.id + ')">+ Add Complaint</button></div>' +
     '</div>';
 }
+
 function infoItem(label, value) {
-  return '<div class="info-item"><div class="lb">' + esc(label) + '</div><div class="vl">' + esc(value) + '</div></div>';
-}
-function sevBadge(s) {
-  s = (s || '').toLowerCase();
-  if (s === 'high') return 'b-red';
-  if (s === 'medium') return 'b-orange';
-  return 'b-blue';
+  return '<div class="info-item"><div class="lbl">' + label + '</div><div class="val">' + esc(value) + '</div></div>';
 }
 
 // ------------------------------------------------------------ add leave
@@ -818,23 +807,14 @@ function openLeaveModal(employeeId) {
   const e = employees.find(x => x.id === employeeId);
   $('modalTitle').textContent = 'Add Leave — ' + (e ? e.full_name : '');
   $('modalBody').innerHTML =
-    '<p class="hint" style="margin-bottom:12px;color:#666;font-size:13px">' +
-      'The leave is recorded as <b>approved</b>. The balance is adjusted immediately and an HR ticket is created ' +
-      'so HR recognizes and registers the approved leave.</p>' +
-    field('Leave type', '<select id="lType"><option>annual</option><option>sick</option><option>unpaid</option><option>maternity</option><option>other</option></select>') +
-    '<div style="display:grid;grid-template-columns:1fr 1fr 110px;gap:12px">' +
-      field('Start date *', '<input id="lStart" type="date">') +
-      field('End date *', '<input id="lEnd" type="date">') +
-      field('Days', '<input id="lDays" type="number" min="0.5" step="0.5" placeholder="auto">') +
-    '</div>' +
-    field('Reason', '<textarea id="lReason" rows="2" placeholder="Reason for the leave"></textarea>');
+    field('Leave type', '<select id="lType"><option value="annual">Annual</option><option value="sick">Sick</option><option value="personal">Personal</option><option value="other">Other</option></select>') +
+    field('Start date *', '<input id="lStart" type="date">') +
+    field('End date *', '<input id="lEnd" type="date">') +
+    field('Reason', '<textarea id="lReason" rows="2" placeholder="Optional reason"></textarea>');
   modalSaveFn = async () => {
     const payload = {
-      leave_type: $('lType').value,
-      start_date: $('lStart').value,
-      end_date: $('lEnd').value,
-      days: $('lDays').value === '' ? undefined : Number($('lDays').value),
-      reason: $('lReason').value.trim()
+      leave_type: $('lType').value, start_date: $('lStart').value,
+      end_date: $('lEnd').value, reason: $('lReason').value
     };
     if (!payload.start_date || !payload.end_date) { toast('Start and end dates are required', true); return; }
     try {

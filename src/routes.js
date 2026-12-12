@@ -3,6 +3,7 @@
  * queries to the client's own company (data isolation between companies).
  */
 const express = require('express');
+const crypto = require('crypto');
 const db = require('./db');
 const { verifyPassword, createSession, registerClient, requireClient } = require('./auth');
 const store = require('./store');
@@ -24,6 +25,18 @@ function wrap(fn) {
       fail(res, 500, 'Internal server error');
     });
   };
+}
+
+function requireHrIntegration(req, res, next) {
+  const secret = process.env.HR_LEAVE_SYNC_SECRET;
+  if (!secret) return fail(res, 503, 'HR leave synchronization is not configured');
+  const provided = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+  const expectedBuffer = Buffer.from(secret);
+  const providedBuffer = Buffer.from(provided);
+  if (expectedBuffer.length !== providedBuffer.length || !crypto.timingSafeEqual(expectedBuffer, providedBuffer)) {
+    return fail(res, 401, 'Unauthorized');
+  }
+  next();
 }
 
 // ------------------------------------------------------------ auth
@@ -85,28 +98,25 @@ router.post('/auth/login', wrap(async (req, res) => {
 
 router.post('/auth/logout', requireClient, wrap(async (req, res) => {
   const header = req.headers['authorization'] || '';
-  const token = header.slice(7);
-  await db.run('DELETE FROM client_sessions WHERE token = ?', [token]);
+  const token = header.startsWith('Bearer ') ? header.slice(7) : null;
+  if (token) await db.run('DELETE FROM client_sessions WHERE token = ?', [token]);
   ok(res, { loggedOut: true });
 }));
 
 router.get('/auth/me', requireClient, wrap(async (req, res) => {
-  // Profile: full name, position and company of the logged-in client.
-  ok(res, {
-    user: req.user,
-    company: req.company
-  });
+  ok(res, { user: req.user, company: req.company });
 }));
 
-// ------------------------------------------------------------ dashboard (scoped)
+// ------------------------------------------------------------ dashboard
 
 router.get('/dashboard', requireClient, wrap(async (req, res) => {
-  const companyId = req.company.id;
-  const employees = await store.listEmployees(companyId);
-  const contracts = await store.listContracts(companyId);
-  const pos = await store.listPurchaseOrders(companyId);
-  const tickets = await store.listHrTickets(companyId);
-  ok(res, { employees, contracts, purchase_orders: pos, hr_tickets: tickets });
+  const [employees, contracts, purchaseOrders, tickets] = await Promise.all([
+    store.listEmployees(req.company.id),
+    store.listContracts(req.company.id),
+    store.listPurchaseOrders(req.company.id),
+    store.listHrTickets(req.company.id)
+  ]);
+  ok(res, { employees, contracts, purchase_orders: purchaseOrders, hr_tickets: tickets });
 }));
 
 // ------------------------------------------------------------ employees
@@ -118,8 +128,8 @@ router.get('/employees', requireClient, wrap(async (req, res) => {
 router.get('/employees/:id', requireClient, wrap(async (req, res) => {
   const employee = await store.getEmployee(req.company.id, req.params.id);
   if (!employee) return fail(res, 404, 'Employee not found for this company');
-  const leaves = await store.listLeaves(req.company.id, employee.id);
-  ok(res, { ...employee, leaves });
+  employee.leaves = await store.listLeaves(req.company.id, employee.id);
+  ok(res, employee);
 }));
 
 // ------------------------------------------------------------ contracts (full CRUD)
@@ -171,6 +181,13 @@ router.delete('/purchase-orders/:id', requireClient, wrap(async (req, res) => {
   const deleted = await store.deletePurchaseOrder(req.company.id, req.params.id);
   if (!deleted) return fail(res, 404, 'Purchase order not found for this company');
   ok(res, { deleted: true });
+}));
+
+// ------------------------------------------------------------ HR integrations
+
+router.post('/integrations/hr/leave-entitlement', requireHrIntegration, wrap(async (req, res) => {
+  const result = await store.syncLeaveEntitlement(req.body || {});
+  ok(res, result);
 }));
 
 // ------------------------------------------------------------ leaves

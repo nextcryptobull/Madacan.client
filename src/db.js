@@ -107,6 +107,7 @@ const SCHEMA = [
     email TEXT NOT NULL DEFAULT '',
     phone TEXT NOT NULL DEFAULT '',
     status TEXT NOT NULL DEFAULT 'active',
+    hr_employee_id TEXT,
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
   )`,
   `CREATE TABLE IF NOT EXISTS contracts (
@@ -122,30 +123,31 @@ const SCHEMA = [
     currency TEXT NOT NULL DEFAULT 'USD',
     status TEXT NOT NULL DEFAULT 'active',
     notes TEXT NOT NULL DEFAULT '',
-    created_at TEXT NOT NULL DEFAULT (datetime('now')),
-    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
   )`,
   `CREATE TABLE IF NOT EXISTS purchase_orders (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     company_id INTEGER NOT NULL,
-    contract_id INTEGER NOT NULL,
+    contract_id INTEGER,
     po_number TEXT NOT NULL,
     description TEXT NOT NULL DEFAULT '',
     amount REAL NOT NULL DEFAULT 0,
     currency TEXT NOT NULL DEFAULT 'USD',
     order_date TEXT NOT NULL DEFAULT '',
     status TEXT NOT NULL DEFAULT 'open',
-    created_at TEXT NOT NULL DEFAULT (datetime('now')),
-    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
   )`,
   `CREATE TABLE IF NOT EXISTS leave_balances (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     company_id INTEGER NOT NULL,
     employee_id INTEGER NOT NULL,
     year INTEGER NOT NULL,
-    entitlement_days REAL NOT NULL DEFAULT 20,
+    entitlement_days REAL NOT NULL DEFAULT 0,
     used_days REAL NOT NULL DEFAULT 0,
-    UNIQUE (employee_id, year)
+    hr_balance_year INTEGER,
+    hr_balance_month INTEGER,
+    synced_at TEXT,
+    UNIQUE(company_id, employee_id, year)
   )`,
   `CREATE TABLE IF NOT EXISTS leaves (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -251,6 +253,14 @@ async function ensureSchema() {
   for (const ddl of SCHEMA) {
     await soft(ddl);
   }
+  await soft(`ALTER TABLE employees ADD COLUMN hr_employee_id TEXT`);
+  await soft(`ALTER TABLE leave_balances ADD COLUMN hr_balance_year INTEGER`);
+  await soft(`ALTER TABLE leave_balances ADD COLUMN hr_balance_month INTEGER`);
+  await soft(`ALTER TABLE leave_balances ADD COLUMN synced_at TEXT`);
+  await soft(`CREATE UNIQUE INDEX IF NOT EXISTS idx_employees_hr_id ON employees(hr_employee_id) WHERE hr_employee_id IS NOT NULL`);
+  // Entitlement is HR-owned: zero until HRWorkspace supplies an entered month.
+  // Synced values survive restarts; legacy/demo defaults are cleared.
+  await soft(`UPDATE leave_balances SET entitlement_days = 0 WHERE synced_at IS NULL`);
 }
 
 module.exports = { getDb, run, query, soft, ensureSchema, readLegacyRows, dbMode: () => dbMode };
