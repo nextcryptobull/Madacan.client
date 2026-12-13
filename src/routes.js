@@ -7,6 +7,8 @@ const crypto = require('crypto');
 const db = require('./db');
 const { verifyPassword, createSession, registerClient, requireClient } = require('./auth');
 const store = require('./store');
+const { applyHrEvent } = require('./ticket-sync');
+const { flushOutbox } = require('./integration');
 
 const router = express.Router();
 
@@ -119,7 +121,9 @@ router.get('/dashboard', requireClient, wrap(async (req, res) => {
   const contracts = await store.listContracts(companyId);
   const pos = await store.listPurchaseOrders(companyId);
   const tickets = await store.listHrTickets(companyId);
-  ok(res, { employees, contracts, purchase_orders: pos, hr_tickets: tickets });
+  const hiring = await store.listHiringRequests(companyId);
+  await flushOutbox(10);
+  ok(res, { employees, contracts, purchase_orders: pos, hr_tickets: tickets, hiring });
 }));
 
 // ------------------------------------------------------------ employees
@@ -188,6 +192,12 @@ router.delete('/purchase-orders/:id', requireClient, wrap(async (req, res) => {
 
 // ------------------------------------------------------------ HR integrations
 
+router.post('/integrations/hr/ticket-event', requireHrIntegration, wrap(async (req, res) => {
+  await applyHrEvent(req.body || {});
+  await flushOutbox(10);
+  ok(res, { processed: true });
+}));
+
 router.post('/integrations/hr/leave-entitlement', requireHrIntegration, wrap(async (req, res) => {
   const result = await store.syncLeaveEntitlement(req.body || {});
   ok(res, result);
@@ -222,6 +232,17 @@ router.post('/employees/:id/complaints', requireClient, wrap(async (req, res) =>
   if (!b.description) return fail(res, 400, 'description is required');
   const complaint = await store.createComplaint(req.company.id, { ...b, employee_id: req.params.id });
   res.status(201).json({ success: true, data: complaint });
+}));
+
+router.get('/hiring-requests', requireClient, wrap(async (req, res) => {
+  ok(res, await store.listHiringRequests(req.company.id));
+}));
+
+router.post('/hiring-requests', requireClient, wrap(async (req, res) => {
+  const body = req.body || {};
+  if (!body.title) return fail(res, 400, 'title is required');
+  const request = await store.createHiringRequest(req.company.id, body);
+  res.status(201).json({ success: true, data: request });
 }));
 
 // ------------------------------------------------------------ HR tickets
