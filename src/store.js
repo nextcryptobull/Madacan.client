@@ -302,7 +302,7 @@ async function createLeave(companyId, data) {
     [companyId, employee.id, employee.full_name, 'leave_registration',
      `Leave approved – recognize and register for balance adjustment`,
      `${employee.full_name}: ${days} day(s) of ${data.leave_type || 'annual'} leave from ${data.start_date} to ${data.end_date}. ` +
-     `The leave is APPROVED by the company client. HR must recognize this leave and register it in the system for balance balance adjustment. ` +
+     `The leave is APPROVED by the company client. HR must recognize this leave and register it in the system for leave balance adjustment. ` +
      `Reason: ${data.reason || 'n/a'}`,
      'open']
   );
