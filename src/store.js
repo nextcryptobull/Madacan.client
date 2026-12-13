@@ -89,37 +89,55 @@ async function syncLeaveEntitlement(data) {
   }
 
   const employee = employees[0];
-  if (!employee.hr_employee_id) {
-    await run('UPDATE employees SET hr_employee_id = ? WHERE id = ? AND company_id = ?', [hrEmployeeId, employee.id, companyId]);
-  }
-
+  await run('UPDATE employees SET hr_employee_id = ? WHERE id = ?', [hrEmployeeId, employee.id]);
   const currentYear = new Date().getFullYear();
   await run(
-    `INSERT INTO leave_balances (company_id, employee_id, year, entitlement_days, used_days, hr_balance_year, hr_balance_month, synced_at)
+    `INSERT INTO leave_balances
+      (company_id, employee_id, year, entitlement_days, used_days, hr_balance_year, hr_balance_month, synced_at)
      VALUES (?,?,?,?,0,?,?,datetime('now'))
-     ON CONFLICT(company_id, employee_id, year) DO UPDATE SET
+     ON CONFLICT(employee_id, year) DO UPDATE SET
        entitlement_days = excluded.entitlement_days,
        hr_balance_year = excluded.hr_balance_year,
        hr_balance_month = excluded.hr_balance_month,
        synced_at = datetime('now')`,
-    [companyId, employee.id, currentYear, balance, year, month]
+    [employee.company_id, employee.id, currentYear, balance, year, month]
   );
-
-  return {
-    employee_id: employee.id,
-    hr_employee_id: hrEmployeeId,
-    leave_balance: await getLeaveBalance(companyId, employee.id)
-  };
+  return { employeeId: employee.id, hrEmployeeId, balance: await getLeaveBalance(employee.company_id, employee.id) };
 }
 
+async function addUsedDays(companyId, employeeId, days) {
+  const year = new Date().getFullYear();
+  await getLeaveBalance(companyId, employeeId); // ensure row exists
+  await run('UPDATE leave_balances SET used_days = used_days + ? WHERE company_id = ? AND employee_id = ? AND year = ?',
+    [days, companyId, employeeId, year]);
+}
+
+// ---------------------------------------------------------------- employees
+
 async function listEmployees(companyId) {
-  return query('SELECT * FROM employees WHERE company_id = ? ORDER BY full_name', [companyId]);
+  const rows = await query('SELECT * FROM employees WHERE company_id = ? ORDER BY full_name', [companyId]);
+  const out = [];
+  for (const e of rows) {
+    out.push({
+      id: e.id,
+      full_name: e.full_name,
+      position: e.position,
+      department: e.department,
+      email: e.email,
+      phone: e.phone,
+      status: e.status
+    });
+  }
+  return out;
 }
 
 // ---------------------------------------------------------------- contracts
 
 async function listContracts(companyId) {
-  return query('SELECT * FROM contracts WHERE company_id = ? ORDER BY id DESC', [companyId]);
+  return query(
+    `SELECT * FROM contracts WHERE company_id = ? ORDER BY id DESC`,
+    [companyId]
+  );
 }
 
 async function getContract(companyId, contractId) {
@@ -128,11 +146,13 @@ async function getContract(companyId, contractId) {
 }
 
 async function createContract(companyId, data) {
-  await run(
-    `INSERT INTO contracts (company_id, employee_id, contract_number, contract_type, client_name, start_date, end_date, value_amount, currency, status, notes)
+  const result = await run(
+    `INSERT INTO contracts
+       (company_id, employee_id, contract_number, contract_type, client_name, start_date, end_date, value_amount, currency, status, notes)
      VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
     [companyId, data.employee_id || null, data.contract_number, data.contract_type || '', data.client_name || '',
-     data.start_date || '', data.end_date || '', data.value_amount || 0, data.currency || 'USD', data.status || 'active', data.notes || '']
+     data.start_date || '', data.end_date || '', Number(data.value_amount) || 0, data.currency || 'USD',
+     data.status || 'active', data.notes || '']
   );
   const rows = await query('SELECT * FROM contracts WHERE company_id = ? ORDER BY id DESC LIMIT 1', [companyId]);
   return rows[0];
@@ -142,17 +162,20 @@ async function updateContract(companyId, contractId, data) {
   const existing = await getContract(companyId, contractId);
   if (!existing) return null;
   await run(
-    `UPDATE contracts SET employee_id = ?, contract_number = ?, contract_type = ?, client_name = ?, start_date = ?, end_date = ?, value_amount = ?, currency = ?, status = ?, notes = ?
+    `UPDATE contracts SET
+       employee_id = ?, contract_number = ?, contract_type = ?, client_name = ?, start_date = ?, end_date = ?,
+       value_amount = ?, currency = ?, status = ?, notes = ?, updated_at = datetime('now')
      WHERE company_id = ? AND id = ?`,
-    [data.employee_id !== undefined ? data.employee_id : existing.employee_id,
+    [data.employee_id === undefined ? existing.employee_id : (data.employee_id || null),
      data.contract_number || existing.contract_number,
-     data.contract_type !== undefined ? data.contract_type : existing.contract_type,
-     data.client_name !== undefined ? data.client_name : existing.client_name,
-     data.start_date !== undefined ? data.start_date : existing.start_date,
-     data.end_date !== undefined ? data.end_date : existing.end_date,
-     data.value_amount !== undefined ? data.value_amount : existing.value_amount,
-     data.currency || existing.currency, data.status || existing.status,
-     data.notes !== undefined ? data.notes : existing.notes,
+     data.contract_type === undefined ? existing.contract_type : data.contract_type,
+     data.client_name === undefined ? existing.client_name : data.client_name,
+     data.start_date === undefined ? existing.start_date : data.start_date,
+     data.end_date === undefined ? existing.end_date : data.end_date,
+     data.value_amount === undefined ? existing.value_amount : (Number(data.value_amount) || 0),
+     data.currency || existing.currency,
+     data.status || existing.status,
+     data.notes === undefined ? existing.notes : data.notes,
      companyId, contractId]
   );
   return getContract(companyId, contractId);
@@ -170,9 +193,12 @@ async function deleteContract(companyId, contractId) {
 
 async function listPurchaseOrders(companyId) {
   return query(
-    `SELECT po.*, c.contract_number FROM purchase_orders po
-     LEFT JOIN contracts c ON c.id = po.contract_id AND c.company_id = po.company_id
-     WHERE po.company_id = ? ORDER BY po.id DESC`, [companyId]
+    `SELECT po.*, c.contract_number
+       FROM purchase_orders po
+       JOIN contracts c ON c.id = po.contract_id AND c.company_id = ?
+      WHERE po.company_id = ?
+      ORDER BY po.id DESC`,
+    [companyId, companyId]
   );
 }
 
@@ -189,8 +215,11 @@ async function createPurchaseOrder(companyId, data) {
     throw err;
   }
   await run(
-    'INSERT INTO purchase_orders (company_id, contract_id, po_number, description, amount, currency, order_date, status) VALUES (?,?,?,?,?,?,?,?)',
-    [companyId, data.contract_id, data.po_number, data.description || '', data.amount || 0, data.currency || 'USD', data.order_date || '', data.status || 'open']
+    `INSERT INTO purchase_orders
+       (company_id, contract_id, po_number, description, amount, currency, order_date, status)
+     VALUES (?,?,?,?,?,?,?,?)`,
+    [companyId, data.contract_id, data.po_number, data.description || '', Number(data.amount) || 0,
+     data.currency || 'USD', data.order_date || '', data.status || 'open']
   );
   const rows = await query('SELECT * FROM purchase_orders WHERE company_id = ? ORDER BY id DESC LIMIT 1', [companyId]);
   return rows[0];
@@ -199,7 +228,7 @@ async function createPurchaseOrder(companyId, data) {
 async function updatePurchaseOrder(companyId, poId, data) {
   const existing = await getPurchaseOrder(companyId, poId);
   if (!existing) return null;
-  if (data.contract_id) {
+  if (data.contract_id !== undefined && data.contract_id !== existing.contract_id) {
     const contract = await getContract(companyId, data.contract_id);
     if (!contract) {
       const err = new Error('Contract not found for this company');
@@ -208,14 +237,18 @@ async function updatePurchaseOrder(companyId, poId, data) {
     }
   }
   await run(
-    `UPDATE purchase_orders SET contract_id = ?, po_number = ?, description = ?, amount = ?, currency = ?, order_date = ?, status = ?
+    `UPDATE purchase_orders SET
+       contract_id = ?, po_number = ?, description = ?, amount = ?, currency = ?, order_date = ?, status = ?,
+       updated_at = datetime('now')
      WHERE company_id = ? AND id = ?`,
-    [data.contract_id || existing.contract_id, data.po_number || existing.po_number,
-     data.description !== undefined ? data.description : existing.description,
-     data.amount !== undefined ? data.amount : existing.amount,
+    [data.contract_id === undefined ? existing.contract_id : data.contract_id,
+     data.po_number || existing.po_number,
+     data.description === undefined ? existing.description : data.description,
+     data.amount === undefined ? existing.amount : (Number(data.amount) || 0),
      data.currency || existing.currency,
-     data.order_date !== undefined ? data.order_date : existing.order_date,
-     data.status || existing.status, companyId, poId]
+     data.order_date === undefined ? existing.order_date : data.order_date,
+     data.status || existing.status,
+     companyId, poId]
   );
   return getPurchaseOrder(companyId, poId);
 }
@@ -230,18 +263,17 @@ async function deletePurchaseOrder(companyId, poId) {
 // ---------------------------------------------------------------- leaves
 
 async function listLeaves(companyId, employeeId) {
-  return query('SELECT * FROM leaves WHERE company_id = ? AND employee_id = ? ORDER BY id DESC', [companyId, employeeId]);
-}
-
-async function addUsedDays(companyId, employeeId, days) {
-  await getLeaveBalance(companyId, employeeId); // ensure current-year row exists
-  const year = new Date().getFullYear();
-  await run(
-    'UPDATE leave_balances SET used_days = used_days + ? WHERE company_id = ? AND employee_id = ? AND year = ?',
-    [days, companyId, employeeId, year]
+  return query(
+    'SELECT * FROM leaves WHERE company_id = ? AND employee_id = ? ORDER BY start_date DESC',
+    [companyId, employeeId]
   );
 }
 
+/**
+ * Create a leave record that is approved on creation, immediately increase the
+ * employee's used-days, and open an HR ticket asking HR to recognize and
+ * register the approved leave for balance adjustment.
+ */
 async function createLeave(companyId, data) {
   const employee = await getEmployeeRow(companyId, data.employee_id);
   if (!employee) {
@@ -249,10 +281,11 @@ async function createLeave(companyId, data) {
     err.status = 404;
     throw err;
   }
-  const days = data.days || computeDays(data.start_date, data.end_date);
+  const days = Number(data.days) || computeDays(data.start_date, data.end_date) || 1;
   await run(
-    'INSERT INTO leaves (company_id, employee_id, leave_type, start_date, end_date, days, reason, status) VALUES (?,?,?,?,?,?,?,?)',
-    [companyId, data.employee_id, data.leave_type || 'annual', data.start_date || '', data.end_date || '',
+    `INSERT INTO leaves (company_id, employee_id, leave_type, start_date, end_date, days, reason, status)
+     VALUES (?,?,?,?,?,?,?,?)`,
+    [companyId, data.employee_id, data.leave_type || 'annual', data.start_date, data.end_date,
      days, data.reason || '', 'approved']
   );
   const leaveRows = await query('SELECT * FROM leaves WHERE company_id = ? ORDER BY id DESC LIMIT 1', [companyId]);
@@ -269,7 +302,7 @@ async function createLeave(companyId, data) {
     [companyId, employee.id, employee.full_name, 'leave_registration',
      `Leave approved – recognize and register for balance adjustment`,
      `${employee.full_name}: ${days} day(s) of ${data.leave_type || 'annual'} leave from ${data.start_date} to ${data.end_date}. ` +
-     `The leave is APPROVED by the company client. HR must recognize this leave and register it in the system for leave balance adjustment. ` +
+     `The leave is APPROVED by the company client. HR must recognize this leave and register it in the system for balance balance adjustment. ` +
      `Reason: ${data.reason || 'n/a'}`,
      'open']
   );
