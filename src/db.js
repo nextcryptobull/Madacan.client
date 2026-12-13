@@ -123,19 +123,21 @@ const SCHEMA = [
     currency TEXT NOT NULL DEFAULT 'USD',
     status TEXT NOT NULL DEFAULT 'active',
     notes TEXT NOT NULL DEFAULT '',
-    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
   )`,
   `CREATE TABLE IF NOT EXISTS purchase_orders (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     company_id INTEGER NOT NULL,
-    contract_id INTEGER,
+    contract_id INTEGER NOT NULL,
     po_number TEXT NOT NULL,
     description TEXT NOT NULL DEFAULT '',
     amount REAL NOT NULL DEFAULT 0,
     currency TEXT NOT NULL DEFAULT 'USD',
     order_date TEXT NOT NULL DEFAULT '',
     status TEXT NOT NULL DEFAULT 'open',
-    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
   )`,
   `CREATE TABLE IF NOT EXISTS leave_balances (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -147,7 +149,7 @@ const SCHEMA = [
     hr_balance_year INTEGER,
     hr_balance_month INTEGER,
     synced_at TEXT,
-    UNIQUE(company_id, employee_id, year)
+    UNIQUE (employee_id, year)
   )`,
   `CREATE TABLE IF NOT EXISTS leaves (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -224,12 +226,12 @@ async function migrateOldPurchaseOrders() {
 
   const hasLegacy = tables.includes('purchase_orders_legacy');
   await soft(`ALTER TABLE purchase_orders RENAME TO purchase_orders_legacy`);
-  console.log('Legacy purchase_orders table renamed to purchase_orders_legacy' +
-    (hasLegacy ? ' (replacing previous legacy copy)' : ''));
+  console.log('Legacy purchase orders table renamed to purchase_orders_legacy'
+    + (hasLegacy ? ' (replacing previous legacy copy)' : ''));
 }
 
 /**
- * Rows from the legacy tables (previous version of the app) are adopted into
+ * Rows from the legacy tables (previous version of this app) are adopted into
  * the company the demo seed creates, so clients keep seeing their old data.
  * Handled in seed.js which knows the company; here we only expose the readers.
  */
