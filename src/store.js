@@ -5,6 +5,7 @@
  * a client of Acme Industries can never read or mutate Madacan Group rows.
  */
 const { run, query } = require('./db');
+const { queueOutbox } = require('./integration');
 
 // ---------------------------------------------------------------- helpers
 
@@ -297,15 +298,27 @@ async function createLeave(companyId, data) {
   // HR ticket: the leave is approved, HR must recognize and register it for
   // balance adjustment.
   await run(
-    `INSERT INTO hr_tickets (company_id, employee_id, employee_name, ticket_type, title, description, status)
-     VALUES (?,?,?,?,?,?,?)`,
+    `INSERT INTO hr_tickets (company_id, employee_id, employee_name, ticket_type, title, description, status, source_type, source_id)
+     VALUES (?,?,?,?,?,?,?,'leave',?)`,
     [companyId, employee.id, employee.full_name, 'leave_registration',
      `Leave approved – recognize and register for balance adjustment`,
      `${employee.full_name}: ${days} day(s) of ${data.leave_type || 'annual'} leave from ${data.start_date} to ${data.end_date}. ` +
      `The leave is APPROVED by the company client. HR must recognize this leave and register it in the system for leave balance adjustment. ` +
      `Reason: ${data.reason || 'n/a'}`,
-     'open']
+     'open', String(leave.id)]
   );
+  const companyRows = await query('SELECT name FROM companies WHERE id = ?', [companyId]);
+  await queueOutbox('leave_submitted', leave.id, {
+    companyName: companyRows[0]?.name || '',
+    hrEmployeeId: employee.hr_employee_id || '',
+    fullName: employee.full_name,
+    email: employee.email || '',
+    startDate: data.start_date,
+    endDate: data.end_date,
+    leaveType: data.leave_type || 'annual',
+    days,
+    reason: data.reason || ''
+  });
 
   return { leave, balance: await getLeaveBalance(companyId, data.employee_id) };
 }
@@ -343,7 +356,36 @@ async function createComplaint(companyId, data) {
     [companyId, data.employee_id, data.complaint_type || 'general', data.description || '', data.severity || 'medium', 'received']
   );
   const rows = await query('SELECT * FROM complaints WHERE company_id = ? ORDER BY id DESC LIMIT 1', [companyId]);
+  const complaint = rows[0];
+  const companyRows = await query('SELECT name FROM companies WHERE id = ?', [companyId]);
+  await queueOutbox('complaint_submitted', complaint.id, {
+    companyName: companyRows[0]?.name || '',
+    hrEmployeeId: employee.hr_employee_id || '',
+    fullName: employee.full_name,
+    email: employee.email || '',
+    complaint_type: data.complaint_type || 'general',
+    severity: data.severity || 'medium',
+    description: data.description || ''
+  });
+  return complaint;
+}
+
+async function createHiringRequest(companyId, data) {
+  await run(`INSERT INTO hiring_requests
+    (company_id, title, department, description, skills, headcount, salary_min, salary_max, deadline, status)
+    VALUES (?,?,?,?,?,?,?,?,?, 'submitted')`,
+    [companyId, data.title, data.department || '', data.description || '', data.skills || '',
+     Number(data.headcount) || 1, Number(data.salaryMin) || 0, Number(data.salaryMax) || 0, data.deadline || '']);
+  const rows = await query('SELECT * FROM hiring_requests WHERE company_id = ? ORDER BY id DESC LIMIT 1', [companyId]);
+  const companyRows = await query('SELECT name FROM companies WHERE id = ?', [companyId]);
+  await queueOutbox('hiring_requested', rows[0].id, { ...rows[0], companyName: companyRows[0]?.name || '' });
   return rows[0];
+}
+
+async function listHiringRequests(companyId) {
+  const requests = await query('SELECT * FROM hiring_requests WHERE company_id = ? ORDER BY id DESC', [companyId]);
+  const candidates = await query('SELECT * FROM hiring_candidates WHERE company_id = ? ORDER BY id DESC', [companyId]);
+  return { requests, candidates };
 }
 
 // ---------------------------------------------------------------- HR tickets
@@ -384,5 +426,6 @@ module.exports = {
   listPurchaseOrders, getPurchaseOrder, createPurchaseOrder, updatePurchaseOrder, deletePurchaseOrder,
   listLeaves, createLeave,
   listComplaints, createComplaint,
+  createHiringRequest, listHiringRequests,
   listHrTickets, getHrTicket, updateHrTicket, deleteHrTicket
 };
