@@ -171,7 +171,46 @@ const SCHEMA = [
     description TEXT NOT NULL,
     severity TEXT NOT NULL DEFAULT 'medium',
     status TEXT NOT NULL DEFAULT 'received',
+    client_complaint_id INTEGER,
+    acknowledged_at TEXT,
+    resolution TEXT,
+    resolved_at TEXT,
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  )`,
+  `CREATE TABLE IF NOT EXISTS hiring_requests (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    company_id INTEGER NOT NULL,
+    title TEXT NOT NULL,
+    department TEXT NOT NULL DEFAULT '',
+    description TEXT NOT NULL DEFAULT '',
+    skills TEXT NOT NULL DEFAULT '',
+    headcount INTEGER NOT NULL DEFAULT 1,
+    salary_min REAL NOT NULL DEFAULT 0,
+    salary_max REAL NOT NULL DEFAULT 0,
+    deadline TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'submitted',
+    hr_job_offer_id TEXT,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+  )`,
+  `CREATE TABLE IF NOT EXISTS hiring_candidates (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    company_id INTEGER NOT NULL,
+    request_id INTEGER NOT NULL,
+    candidate_id TEXT NOT NULL,
+    application_id TEXT NOT NULL,
+    display_name TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'screening',
+    updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+    UNIQUE(request_id, candidate_id)
+  )`,
+  `CREATE TABLE IF NOT EXISTS integration_outbox (
+    id TEXT PRIMARY KEY, type TEXT NOT NULL, source_id TEXT NOT NULL, payload TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'pending', attempts INTEGER NOT NULL DEFAULT 0,
+    last_error TEXT, created_at TEXT NOT NULL DEFAULT (datetime('now')), sent_at TEXT
+  )`,
+  `CREATE TABLE IF NOT EXISTS integration_inbox (
+    id TEXT PRIMARY KEY, payload TEXT NOT NULL, processed_at TEXT NOT NULL DEFAULT (datetime('now'))
   )`,
   `CREATE TABLE IF NOT EXISTS hr_tickets (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -182,6 +221,11 @@ const SCHEMA = [
     title TEXT NOT NULL,
     description TEXT NOT NULL DEFAULT '',
     status TEXT NOT NULL DEFAULT 'open',
+    source_type TEXT,
+    source_id TEXT,
+    acknowledged_at TEXT,
+    registered_at TEXT,
+    resolution TEXT,
     created_at TEXT NOT NULL DEFAULT (datetime('now')),
     updated_at TEXT NOT NULL DEFAULT (datetime('now'))
   )`
@@ -259,6 +303,12 @@ async function ensureSchema() {
   await soft(`ALTER TABLE leave_balances ADD COLUMN hr_balance_year INTEGER`);
   await soft(`ALTER TABLE leave_balances ADD COLUMN hr_balance_month INTEGER`);
   await soft(`ALTER TABLE leave_balances ADD COLUMN synced_at TEXT`);
+  for (const column of ['client_complaint_id INTEGER', 'acknowledged_at TEXT', 'resolution TEXT', 'resolved_at TEXT']) {
+    await soft(`ALTER TABLE complaints ADD COLUMN ${column}`);
+  }
+  for (const column of ['source_type TEXT', 'source_id TEXT', 'acknowledged_at TEXT', 'registered_at TEXT', 'resolution TEXT']) {
+    await soft(`ALTER TABLE hr_tickets ADD COLUMN ${column}`);
+  }
   await soft(`CREATE UNIQUE INDEX IF NOT EXISTS idx_employees_hr_id ON employees(hr_employee_id) WHERE hr_employee_id IS NOT NULL`);
   // Entitlement is HR-owned: zero until HRWorkspace supplies an entered month.
   // Synced values survive restarts; legacy/demo defaults are cleared.
