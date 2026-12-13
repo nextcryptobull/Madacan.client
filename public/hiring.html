@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hiring Requests — Madacan Client</title>
+<style>
+body{font-family:system-ui,sans-serif;max-width:1100px;margin:0 auto;padding:24px;background:#f6f8fb;color:#172033}h1{margin-bottom:4px}h2{margin-top:28px}a{color:#075985}.card{background:#fff;border:1px solid #dde4ee;border-radius:12px;padding:18px;margin:16px 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}label{display:block;font-size:13px;font-weight:600}input,textarea{width:100%;box-sizing:border-box;padding:9px;border:1px solid #cbd5e1;border-radius:7px;margin-top:4px}button{padding:9px 14px;border:0;border-radius:7px;background:#075985;color:#fff;cursor:pointer}table{width:100%;border-collapse:collapse;background:#fff}th,td{text-align:left;border-bottom:1px solid #e2e8f0;padding:9px}.status{display:inline-block;padding:3px 8px;border-radius:999px;background:#e0f2fe;color:#075985}.muted{color:#64748b;font-size:13px}
+</style></head><body>
+<h1>Hiring Requests</h1><p class="muted">Requests are sent to HR. Candidate stages appear only after HR refers a candidate.</p>
+<p><a href="/">← Back to client portal</a></p>
+<form id="requestForm" class="card"><h2>New hiring request</h2>
+<div class="grid">
+<label>Position *<input id="title" required></label><label>Department<input id="department"></label>
+<label>Headcount<input id="headcount" type="number" min="1" value="1"></label><label>Deadline<input id="deadline" type="date"></label>
+<label>Minimum salary<input id="salaryMin" type="number" min="0"></label><label>Maximum salary<input id="salaryMax" type="number" min="0"></label>
+</div><label>Required skills<textarea id="skills" placeholder="Comma-separated skills"></textarea></label><label>Description<textarea id="description"></textarea></label>
+<button type="submit">Send hiring request</button><span id="message" role="status"></span></form>
+<h2>Requests and candidate pipeline</h2><div id="requests"></div>
+<script>
+const token=sessionStorage.getItem('madacan_token');
+async function api(url,options={}){const response=await fetch(url,{...options,headers:{'Content-Type':'application/json',Authorization:'Bearer '+token,...(options.headers||{})}});if(!response.ok){const data=await response.json().catch(()=>null);throw Error(data?.error||'Request failed');}return response.json();}
+function escapeHtml(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+async function load(){const out=await api('/api/hiring-requests');const requests=out.data.requests||[],candidates=out.data.candidates||[];document.getElementById('requests').innerHTML=requests.map(r=>`<div class="card"><b>#${r.id} ${escapeHtml(r.title)}</b> <span class="status">${escapeHtml(r.status)}</span><p class="muted">${escapeHtml(r.department||'—')} · ${r.headcount} position(s) · HR offer: ${escapeHtml(r.hr_job_offer_id||'pending')}</p><p>${escapeHtml(r.description||'')}</p>${candidates.filter(c=>c.request_id===r.id).map(c=>`<p>👤 ${escapeHtml(c.display_name)} — <span class="status">${escapeHtml(c.status)}</span></p>`).join('')}</div>`).join('')||'<p>No hiring requests yet.</p>';}
+document.getElementById('requestForm').addEventListener('submit',async event=>{event.preventDefault();const data={};for(const id of ['title','department','headcount','deadline','salaryMin','salaryMax','skills','description'])data[id]=document.getElementById(id).value;try{await api('/api/hiring-requests',{method:'POST',body:JSON.stringify(data)});document.getElementById('message').textContent='Hiring request sent to HR.';event.target.reset();await load();}catch(error){document.getElementById('message').textContent=error.message;}});
+if(!token)document.getElementById('requests').textContent='Please sign in to the client portal first.';else load().catch(error=>document.getElementById('requests').textContent=error.message);
+</script></body></html>
