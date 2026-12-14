@@ -193,74 +193,53 @@ router.delete('/purchase-orders/:id', requireClient, wrap(async (req, res) => {
 // ------------------------------------------------------------ HR integrations
 
 router.post('/integrations/hr/ticket-event', requireHrIntegration, wrap(async (req, res) => {
-  await applyHrEvent(req.body || {});
-  await flushOutbox(10);
+  await applyHrEvent(req.body);
   ok(res, { processed: true });
 }));
 
-router.post('/integrations/hr/leave-entitlement', requireHrIntegration, wrap(async (req, res) => {
-  const result = await store.syncLeaveEntitlement(req.body || {});
-  ok(res, result);
+router.post('/integrations/client/tickets', requireHrIntegration, wrap(async (req, res) => {
+  const { ticket_id, status, notes } = req.body;
+  
+  if (!ticket_id) {
+    return fail(res, 400, 'ticket_id is required');
+  }
+  
+  // Update the ticket status in the database
+  const updated = await db.run(
+    `UPDATE hr_tickets 
+     SET status = ?, updated_at = CURRENT_TIMESTAMP, notes = ?
+     WHERE id = ? AND company_id = ?`,
+    [status || 'pending', notes || '', ticket_id, req.company.id]
+  );
+  
+  if (updated.changes === 0) {
+    return fail(res, 404, 'Ticket not found for this company');
+  }
+  
+  ok(res, { 
+    ticket_id, 
+    status: status || 'pending',
+    updated_at: new Date().toISOString()
+  });
 }));
 
-// ------------------------------------------------------------ leaves
+// ------------------------------------------------------------ integrations (outgoing)
 
-router.get('/employees/:id/leaves', requireClient, wrap(async (req, res) => {
-  const employee = await store.getEmployee(req.company.id, req.params.id);
-  if (!employee) return fail(res, 404, 'Employee not found for this company');
-  ok(res, { leaves: await store.listLeaves(req.company.id, employee.id), leave_balance: employee.leave_balance });
-}));
-
-router.post('/employees/:id/leaves', requireClient, wrap(async (req, res) => {
-  const b = req.body || {};
-  if (!b.start_date || !b.end_date) return fail(res, 400, 'start_date and end_date are required');
-  const result = await store.createLeave(req.company.id, { ...b, employee_id: req.params.id });
-  const tickets = await store.listHrTickets(req.company.id);
-  res.status(201).json({ success: true, data: result, hr_tickets: tickets });
-}));
-
-// ------------------------------------------------------------ complaints
-
-router.get('/employees/:id/complaints', requireClient, wrap(async (req, res) => {
-  const employee = await store.getEmployee(req.company.id, req.params.id);
-  if (!employee) return fail(res, 404, 'Employee not found for this company');
-  ok(res, employee.complaints);
-}));
-
-router.post('/employees/:id/complaints', requireClient, wrap(async (req, res) => {
-  const b = req.body || {};
-  if (!b.description) return fail(res, 400, 'description is required');
-  const complaint = await store.createComplaint(req.company.id, { ...b, employee_id: req.params.id });
-  res.status(201).json({ success: true, data: complaint });
-}));
-
-router.get('/hiring-requests', requireClient, wrap(async (req, res) => {
-  ok(res, await store.listHiringRequests(req.company.id));
-}));
-
-router.post('/hiring-requests', requireClient, wrap(async (req, res) => {
-  const body = req.body || {};
-  if (!body.title) return fail(res, 400, 'title is required');
-  const request = await store.createHiringRequest(req.company.id, body);
-  res.status(201).json({ success: true, data: request });
-}));
-
-// ------------------------------------------------------------ HR tickets
-
-router.get('/hr/tickets', requireClient, wrap(async (req, res) => {
-  ok(res, await store.listHrTickets(req.company.id));
-}));
-
-router.patch('/hr/tickets/:id', requireClient, wrap(async (req, res) => {
-  const ticket = await store.updateHrTicket(req.company.id, req.params.id, req.body || {});
-  if (!ticket) return fail(res, 404, 'Ticket not found for this company');
-  ok(res, ticket);
-}));
-
-router.delete('/hr/tickets/:id', requireClient, wrap(async (req, res) => {
-  const deleted = await store.deleteHrTicket(req.company.id, req.params.id);
-  if (!deleted) return fail(res, 404, 'Ticket not found for this company');
-  ok(res, { deleted: true });
+router.post('/integrations/client', requireClient, wrap(async (req, res) => {
+  const { type, data } = req.body;
+  if (!type || !data) return fail(res, 400, 'type and data are required');
+  
+  const outboxId = await db.run(
+    `INSERT INTO integration_outbox (company_id, type, data, created_at)
+     VALUES (?, ?, ?, CURRENT_TIMESTAMP)`,
+    [req.company.id, type, JSON.stringify(data)]
+  );
+  
+  ok(res, { 
+    id: outboxId.id,
+    queued: true,
+    message: 'Event queued for processing'
+  });
 }));
 
 module.exports = router;
