@@ -197,56 +197,49 @@ router.post('/integrations/hr/ticket-event', requireHrIntegration, wrap(async (r
   ok(res, { processed: true });
 }));
 
-// ------------------------------------------------------------ client integrations (for HRWorkspace communication)
-
-router.post('/integrations/client', requireClient, wrap(async (req, res) => {
-  const { event_type, data } = req.body;
-  if (!event_type || !data) {
-    return fail(res, 400, 'event_type and data are required');
-  }
-
-  // Queue the event for HRWorkspace
-  await db.run(
-    `INSERT INTO integration_outbox (event_type, payload, company_id, created_at)
-     VALUES (?, ?, ?, datetime('now'))`,
-    [event_type, JSON.stringify(data), req.company.id]
-  );
-
-  ok(res, { queued: true });
-}));
-
-// ------------------------------------------------------------ endpoint for HRWorkspace to send ticket updates
-
 router.post('/integrations/client/tickets', requireHrIntegration, wrap(async (req, res) => {
   const { ticket_id, status, notes } = req.body;
   
   if (!ticket_id) {
     return fail(res, 400, 'ticket_id is required');
   }
-
-  // Find the ticket in our database
-  const rows = await db.query(
-    `SELECT t.* FROM hr_tickets t
-     JOIN employees e ON e.id = t.employee_id
-     WHERE t.id = ? AND e.company_id = ?`,
-    [ticket_id, req.company.id]
+  
+  // Update the ticket status in the database
+  const updated = await db.run(
+    `UPDATE hr_tickets 
+     SET status = ?, updated_at = CURRENT_TIMESTAMP, notes = ?
+     WHERE id = ? AND company_id = ?`,
+    [status || 'pending', notes || '', ticket_id, req.company.id]
   );
-
-  if (rows.length === 0) {
+  
+  if (updated.changes === 0) {
     return fail(res, 404, 'Ticket not found for this company');
   }
-
-  const ticket = rows[0];
   
-  // Update ticket status and notes
-  await db.run(
-    `UPDATE hr_tickets 
-     SET status = ?, notes = ?, updated_at = datetime('now')
-     WHERE id = ?`,
-    [status || ticket.status, notes || ticket.notes, ticket_id]
-  );
+  ok(res, { 
+    ticket_id, 
+    status: status || 'pending',
+    updated_at: new Date().toISOString()
+  });
+}));
 
-  ok(res, { updated: true, ticket_id, status: status || ticket.status });
+// ------------------------------------------------------------ integrations (outgoing)
+
+router.post('/integrations/client', requireClient, wrap(async (req, res) => {
+  const { type, data } = req.body;
+  if (!type || !data) return fail(res, 400, 'type and data are required');
+  
+  const outboxId = await db.run(
+    `INSERT INTO integration_outbox (company_id, type, data, created_at)
+     VALUES (?, ?, ?, CURRENT_TIMESTAMP)`,
+    [req.company.id, type, JSON.stringify(data)]
+  );
+  
+  ok(res, { 
+    id: outboxId.id,
+    queued: true,
+    message: 'Event queued for processing'
+  });
 }));
 
 module.exports = router;
