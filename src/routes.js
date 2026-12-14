@@ -208,12 +208,12 @@ router.post('/integrations/client/tickets', requireHrIntegration, wrap(async (re
   const updated = await db.run(
     `UPDATE hr_tickets 
      SET status = ?, updated_at = CURRENT_TIMESTAMP, notes = ?
-     WHERE id = ? AND company_id = ?`,
-    [status || 'pending', notes || '', ticket_id, req.company.id]
+     WHERE id = ?`,
+    [status || 'pending', notes || '', ticket_id]
   );
   
   if (updated.changes === 0) {
-    return fail(res, 404, 'Ticket not found for this company');
+    return fail(res, 404, 'Ticket not found');
   }
   
   ok(res, { 

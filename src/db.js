@@ -306,7 +306,7 @@ async function ensureSchema() {
   for (const column of ['client_complaint_id INTEGER', 'acknowledged_at TEXT', 'resolution TEXT', 'resolved_at TEXT']) {
     await soft(`ALTER TABLE complaints ADD COLUMN ${column}`);
   }
-  for (const column of ['source_type TEXT', 'source_id TEXT', 'acknowledged_at TEXT', 'registered_at TEXT', 'resolution TEXT']) {
+  for (const column of ['source_type TEXT', 'source_id TEXT', 'acknowledged_at TEXT', 'registered_at TEXT', 'resolution TEXT', 'notes TEXT']) {
     await soft(`ALTER TABLE hr_tickets ADD COLUMN ${column}`);
   }
   await soft(`CREATE UNIQUE INDEX IF NOT EXISTS idx_employees_hr_id ON employees(hr_employee_id) WHERE hr_employee_id IS NOT NULL`);
