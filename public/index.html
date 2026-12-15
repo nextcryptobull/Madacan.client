@@ -251,7 +251,7 @@ tr:hover td { background: #fafbff; }
         <div class="table-wrap">
           <table>
             <thead><tr>
-              <th>Contract #</th><th>Type</th><th>Client</th><th>Employee</th>
+              <th>Contract #</th><th>Type</th><th>Client</th>
               <th>Start</th><th>End</th><th>Status</th><th>Actions</th>
             </tr></thead>
             <tbody id="contractsBody"><tr><td colspan="8" class="empty-row">Loading…</td></tr></tbody>
@@ -268,7 +268,7 @@ tr:hover td { background: #fafbff; }
         <div class="table-wrap">
           <table>
             <thead><tr>
-              <th>PO #</th><th>Contract</th><th>Description</th><th>Amount</th>
+              <th>PO #</th><th>Contract</th><th>Description</th>
               <th>Order date</th><th>Status</th><th>Actions</th>
             </tr></thead>
             <tbody id="poBody"><tr><td colspan="7" class="empty-row">Loading…</td></tr></tbody>
@@ -521,11 +521,6 @@ function showTab(name) {
 }
 
 // ============================================================ CONTRACTS
-function employeeNameById(id) {
-  if (!id) return '—';
-  const e = employees.find(x => String(x.id) === String(id));
-  return e ? e.full_name : '—';
-}
 function renderContracts() {
   const body = $('contractsBody');
   if (!contracts.length) {
@@ -537,7 +532,6 @@ function renderContracts() {
       '<td><b>' + esc(c.contract_number) + '</b></td>' +
       '<td>' + esc(c.contract_type || '—') + '</td>' +
       '<td>' + esc(c.client_name || '—') + '</td>' +
-      '<td>' + esc(employeeNameById(c.employee_id)) + '</td>' +
       '<td>' + esc(c.start_date || '—') + '</td>' +
       '<td>' + esc(c.end_date || '—') + '</td>' +
       '<td><span class="badge ' + statusBadge(c.status) + '">' + esc(c.status) + '</span></td>' +
@@ -559,27 +553,23 @@ function statusBadge(s) {
 function openContractModal(id) {
   const c = id ? contracts.find(x => x.id === id) : null;
   $('modalTitle').textContent = c ? 'Edit Contract' : 'Add Contract';
-  const empOpts = '<option value="">— Unassigned —</option>' +
-    employees.map(e => '<option value="' + e.id + '"' + (c && String(c.employee_id) === String(e.id) ? ' selected' : '') + '>' + esc(e.full_name) + '</option>').join('');
   $('modalBody').innerHTML =
     field('Contract number *', '<input id="fNum" value="' + esc(c ? c.contract_number : '') + '" placeholder="e.g. MG-C-2025-014">') +
     field('Type', '<input id="fType" value="' + esc(c ? c.contract_type : '') + '" placeholder="Service agreement">') +
     field('Client name', '<input id="fClient" value="' + esc(c ? c.client_name : '') + '" placeholder="Client company">') +
-    field('Assigned employee', '<select id="fEmp">' + empOpts + '</select>') +
     '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">' +
       field('Start date', '<input id="fStart" type="date" value="' + esc(c ? c.start_date : '') + '">') +
       field('End date', '<input id="fEnd" type="date" value="' + esc(c ? c.end_date : '') + '">') +
     '</div>' +
     field('Status', '<select id="fStatus">' + ['active','pending','completed','archived'].map(s =>
       '<option' + (c && c.status === s ? ' selected' : '') + '>' + s + '</option>').join('') + '</select>') +
-    field('Value', '<input id="fValue" type="number" step="0.01" value="' + (c ? c.value_amount : '') + '">') +
     field('Notes', '<textarea id="fNotes" rows="2">' + esc(c ? c.notes : '') + '</textarea>');
   modalSaveFn = async () => {
     const payload = {
       contract_number: $('fNum').value.trim(), contract_type: $('fType').value.trim(),
-      client_name: $('fClient').value.trim(), employee_id: $('fEmp').value || null,
+      client_name: $('fClient').value.trim(),
       start_date: $('fStart').value, end_date: $('fEnd').value,
-      status: $('fStatus').value, value_amount: parseFloat($('fValue').value) || 0,
+      status: $('fStatus').value,
       notes: $('fNotes').value
     };
     if (!payload.contract_number) { toast('Contract number is required', true); return; }
@@ -613,7 +603,6 @@ function renderPOs() {
       '<td><b>' + esc(po.po_number) + '</b></td>' +
       '<td>' + esc(po.contract_number || po.contract_id || '—') + '</td>' +
       '<td>' + esc(po.description || '—') + '</td>' +
-      '<td>' + esc(po.currency || 'USD') + ' ' + Number(po.amount || 0).toLocaleString() + '</td>' +
       '<td>' + esc(po.order_date || '—') + '</td>' +
       '<td><span class="badge ' + statusBadge(po.status) + '">' + esc(po.status) + '</span></td>' +
       '<td class="row-actions">' +
@@ -632,14 +621,13 @@ function openPOModal(id) {
     field('PO number *', '<input id="pNum" value="' + esc(po ? po.po_number : '') + '" placeholder="e.g. MG-PO-1004">') +
     field('Contract', '<select id="pContract">' + contractOpts + '</select>') +
     field('Description', '<textarea id="pDesc" rows="2">' + esc(po ? po.description : '') + '</textarea>') +
-    field('Amount', '<input id="pAmount" type="number" step="0.01" value="' + (po ? po.amount : '') + '">') +
     field('Order date', '<input id="pDate" type="date" value="' + esc(po ? po.order_date : '') + '">') +
     field('Status', '<select id="pStatus">' + ['open','pending','received','closed'].map(s =>
       '<option' + (po && po.status === s ? ' selected' : '') + '>' + s + '</option>').join('') + '</select>');
   modalSaveFn = async () => {
     const payload = {
       po_number: $('pNum').value.trim(), contract_id: Number($('pContract').value),
-      description: $('pDesc').value, amount: parseFloat($('pAmount').value) || 0,
+      description: $('pDesc').value,
       order_date: $('pDate').value, status: $('pStatus').value
     };
     if (!payload.po_number) { toast('PO number is required', true); return; }

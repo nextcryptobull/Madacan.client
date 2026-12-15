@@ -10,7 +10,6 @@ const store = require('./store');
 const { applyHrEvent } = require('./ticket-sync');
 const { flushOutbox } = require('./integration');
 const { pullHrEmployees } = require('./sync-employees');
-
 const router = express.Router();
 
 function ok(res, data, extra) {
@@ -118,6 +117,10 @@ router.get('/auth/me', requireClient, wrap(async (req, res) => {
 
 router.get('/dashboard', requireClient, wrap(async (req, res) => {
   const companyId = req.company.id;
+  // Refresh the employee list from HRWorkspace on dashboard load: employees
+  // appear here only when HR assigns them to a PO matching one of this
+  // company's purchase orders (sync-employees pull rule).
+  try { await pullHrEmployees(); } catch (e) { console.error('HR pull failed:', e.message); }
   const employees = await store.listEmployees(companyId);
   const contracts = await store.listContracts(companyId);
   const pos = await store.listPurchaseOrders(companyId);
