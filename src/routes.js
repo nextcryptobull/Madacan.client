@@ -124,14 +124,23 @@ router.get('/dashboard', requireClient, wrap(async (req, res) => {
   // Refresh the employee list from HRWorkspace on dashboard load: employees
   // appear here only when HR assigns them to a PO matching one of this
   // company's purchase orders (sync-employees pull rule).
-  try { await pullHrEmployees(); } catch (e) { console.error('HR pull failed:', e.message); }
+  // The pull result is returned as pullInfo (and logged) so a silent failure
+  // (missing env, rejected secret, feed error) is diagnosable from the API.
+  let pullInfo;
+  try {
+    pullInfo = await pullHrEmployees();
+    if (pullInfo && pullInfo.success === false) console.error('HR pull failed:', pullInfo.error);
+  } catch (e) {
+    console.error('HR pull failed:', e.message);
+    pullInfo = { success: false, error: e.message };
+  }
   const employees = await store.listEmployees(companyId);
   const contracts = await store.listContracts(companyId);
   const pos = await store.listPurchaseOrders(companyId);
   const tickets = await store.listHrTickets(companyId);
   const hiring = await store.listHiringRequests(companyId);
   await flushOutbox(10);
-  ok(res, { employees, contracts, purchase_orders: pos, hr_tickets: tickets, hiring });
+  ok(res, { employees, contracts, purchase_orders: pos, hr_tickets: tickets, hiring, pullInfo });
 }));
 
 // ------------------------------------------------------------ employees
