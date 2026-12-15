@@ -165,9 +165,42 @@ router.delete('/contracts/:id', requireClient, wrap(async (req, res) => {
   ok(res, { deleted: true });
 }));
 
+// ------------------------------------------------------------ HR tickets (client view)
+
+// The frontend tickets window polls GET /api/hr/tickets and closes rows via
+// PATCH /api/hr/tickets/:id (public/index.html). Both were missing, causing
+// the 404s on the HR tickets tab. Company-scoped like every other list.
+router.get('/hr/tickets', requireClient, wrap(async (req, res) => {
+  ok(res, await store.listHrTickets(req.company.id));
+}));
+
+router.get('/hr/tickets/:id', requireClient, wrap(async (req, res) => {
+  const ticket = await store.getHrTicket(req.company.id, req.params.id);
+  if (!ticket) return fail(res, 404, 'Ticket not found for this company');
+  ok(res, ticket);
+}));
+
+router.patch('/hr/tickets/:id', requireClient, wrap(async (req, res) => {
+  const b = req.body || {};
+  const valid = ['open', 'pending', 'in_progress', 'acknowledged', 'resolved', 'closed'];
+  if (b.status && !valid.includes(b.status)) {
+    return fail(res, 400, `status must be one of: ${valid.join(', ')}`);
+  }
+  const ticket = await store.updateHrTicket(req.company.id, req.params.id, b);
+  if (!ticket) return fail(res, 404, 'Ticket not found for this company');
+  ok(res, ticket);
+}));
+
+router.delete('/hr/tickets/:id', requireClient, wrap(async (req, res) => {
+  const deleted = await store.deleteHrTicket(req.company.id, req.params.id);
+  if (!deleted) return fail(res, 404, 'Ticket not found for this company');
+  ok(res, { deleted: true });
+}));
+
 // ------------------------------------------------------------ purchase orders (full CRUD)
 
 router.get('/purchase-orders', requireClient, wrap(async (req, res) => {
+
   ok(res, await store.listPurchaseOrders(req.company.id));
 }));
 
