@@ -72,22 +72,27 @@ async function pullHrEmployees() {
     const fullName = [emp.prenoms, emp.nom].filter(Boolean).join(' ').trim();
     const position = emp.poste || '';
     const department = emp.department || '';
+    const clientDepartment = emp.clientDepartment || '';
+    const matricule = emp.matricule || '';
+    const badgeNumber = emp.badgeNumber || '';
     const status = emp.archived ? 'archived' : 'active';
 
     const existing = await db.query('SELECT id FROM employees WHERE hr_employee_id = ?', [emp.id]);
     if (existing.length > 0) {
       await db.run(
         `UPDATE employees
-          SET company_id = ?, full_name = ?, position = ?, department = ?, status = ?
+          SET company_id = ?, full_name = ?, position = ?, department = ?,
+              client_department = ?, matricule = ?, badge_number = ?, status = ?
           WHERE hr_employee_id = ?`,
-        [companyId, fullName, position, department, status, emp.id]
+        [companyId, fullName, position, department, clientDepartment, matricule, badgeNumber, status, emp.id]
       );
       updated++;
     } else {
       await db.run(
-        `INSERT INTO employees (company_id, full_name, position, department, status, hr_employee_id)
-         VALUES (?,?,?,?,?,?)`,
-        [companyId, fullName, position, department, status, emp.id]
+        `INSERT INTO employees
+          (company_id, full_name, position, department, client_department, matricule, badge_number, status, hr_employee_id)
+         VALUES (?,?,?,?,?,?,?,?,?)`,
+        [companyId, fullName, position, department, clientDepartment, matricule, badgeNumber, status, emp.id]
       );
       inserted++;
     }
