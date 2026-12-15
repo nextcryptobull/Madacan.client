@@ -368,7 +368,7 @@ function toast(msg, isError) {
 async function api(path, opts) {
   opts = opts || {};
   const headers = { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token };
-  const res = await fetch('/api' + path, {
+  const res = await fetch(path.startsWith('/api/') ? path : '/api' + path, {
     method: opts.method || 'GET',
     headers,
     body: opts.body ? JSON.stringify(opts.body) : undefined
