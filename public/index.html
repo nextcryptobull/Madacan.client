@@ -47,8 +47,6 @@ a { color: #5b6ee0; }
 .btn-block { width: 100%; }
 .form-error { background: #ffebee; color: #c62828; border-radius: 8px; padding: 10px 12px; font-size: 13px; margin-bottom: 12px; }
 .login-note { margin-top: 18px; font-size: 12px; color: #999; line-height: 1.5; }
-.auth-switch { margin-top: 18px; text-align: center; font-size: 13px; color: #666; }
-.auth-switch button { border: 0; background: none; color: #5264d9; cursor: pointer; font: inherit; font-weight: 700; padding: 0; }
 
 /* ---------- app shell ---------- */
 .topbar { background: rgba(0,0,0,0.18); backdrop-filter: blur(6px); padding: 12px 20px; }
@@ -165,7 +163,7 @@ tr:hover td { background: #fafbff; }
     <form id="loginForm" onsubmit="return doLogin(event)">
       <div class="field">
         <label>Username</label>
-        <input id="loginUser" autocomplete="username" required placeholder="e.g. client1">
+        <input id="loginUser" autocomplete="username" required placeholder="Username">
       </div>
       <div class="field">
         <label>Password</label>
@@ -174,42 +172,9 @@ tr:hover td { background: #fafbff; }
       <button id="loginBtn" class="btn btn-primary btn-block" type="submit">Sign in</button>
     </form>
 
-    <form id="signupForm" class="hidden" onsubmit="return doSignup(event)">
-      <div class="field">
-        <label>Full name</label>
-        <input id="signupName" autocomplete="name" required placeholder="Your full name">
-      </div>
-      <div class="field">
-        <label>Position</label>
-        <input id="signupPosition" required placeholder="e.g. Operations Manager">
-      </div>
-      <div class="field">
-        <label>Company</label>
-        <input id="signupCompany" autocomplete="organization" required placeholder="Your company name">
-      </div>
-      <div class="field">
-        <label>Username</label>
-        <input id="signupUser" autocomplete="username" required minlength="3" placeholder="Letters, numbers, dots, _ or -">
-      </div>
-      <div class="field">
-        <label>Password</label>
-        <input id="signupPass" type="password" autocomplete="new-password" required minlength="8" placeholder="At least 8 characters">
-      </div>
-      <div class="field">
-        <label>Confirm password</label>
-        <input id="signupConfirm" type="password" autocomplete="new-password" required minlength="8" placeholder="Repeat your password">
-      </div>
-      <button id="signupBtn" class="btn btn-primary btn-block" type="submit">Create client account</button>
-    </form>
-
-    <div class="auth-switch">
-      <span id="authSwitchText">New company client?</span>
-      <button id="authSwitchBtn" type="button" onclick="showSignup()">Create an account</button>
-    </div>
-
-    <div id="demoNote" class="login-note">
-      Demo accounts: <b>client1</b>, <b>client2</b>, <b>client3</b><br>
-      Password for all: <b>client123</b>
+    <div class="login-note">
+      Client accounts are created by the Madacan HR team.
+      Contact your HR member if you need access.
     </div>
   </div>
 </div>
@@ -389,61 +354,13 @@ async function api(path, opts) {
 }
 
 // ------------------------------------------------------------ auth / profile
-function setAuthMode(mode) {
-  const signup = mode === 'signup';
-  $('loginForm').classList.toggle('hidden', signup);
-  $('signupForm').classList.toggle('hidden', !signup);
-  $('demoNote').classList.toggle('hidden', signup);
-  $('authSubtitle').textContent = signup ? 'Create an account for your company.' : 'Sign in with your company client account.';
-  $('authSwitchText').textContent = signup ? 'Already registered?' : 'New company client?';
-  $('authSwitchBtn').textContent = signup ? 'Sign in' : 'Create an account';
-  $('authSwitchBtn').onclick = signup ? showLogin : showSignup;
-  $('loginError').classList.add('hidden');
-}
-function showSignup() { setAuthMode('signup'); }
 function showLogin(message) {
-  setAuthMode('login');
   $('appView').classList.add('hidden');
   $('loginView').classList.remove('hidden');
   if (message) {
     $('loginError').textContent = message;
     $('loginError').classList.remove('hidden');
   }
-}
-async function doSignup(ev) {
-  ev.preventDefault();
-  $('loginError').classList.add('hidden');
-  if ($('signupPass').value !== $('signupConfirm').value) {
-    $('loginError').textContent = 'Passwords do not match';
-    $('loginError').classList.remove('hidden');
-    return false;
-  }
-  $('signupBtn').disabled = true;
-  $('signupBtn').textContent = 'Creating account…';
-  try {
-    const out = await api('/api/auth/signup', {
-      method: 'POST',
-      body: {
-        full_name: $('signupName').value.trim(),
-        position: $('signupPosition').value.trim(),
-        company: $('signupCompany').value.trim(),
-        username: $('signupUser').value.trim(),
-        password: $('signupPass').value
-      }
-    });
-    token = out.data.token;
-    sessionStorage.setItem('madacan_token', token);
-    profile = { user: out.data.user, company: out.data.company };
-    $('signupForm').reset();
-    await enterApp();
-  } catch (err) {
-    $('loginError').textContent = err.message || 'Signup failed';
-    $('loginError').classList.remove('hidden');
-  } finally {
-    $('signupBtn').disabled = false;
-    $('signupBtn').textContent = 'Create client account';
-  }
-  return false;
 }
 async function doLogin(ev) {
   ev.preventDefault();

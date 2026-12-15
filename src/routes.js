@@ -43,7 +43,11 @@ function requireHrIntegration(req, res, next) {
 
 // ------------------------------------------------------------ auth
 
-router.post('/auth/signup', wrap(async (req, res) => {
+// Client account creation is reserved for the Madacan HR team (MAW HR
+// members) acting from HRWorkspace over the integration; the public signup
+// flow was removed from the login page. Guarded by the shared integration
+// secret (Bearer) like the other HR-to-client endpoints.
+router.post('/auth/signup', requireHrIntegration, wrap(async (req, res) => {
   const body = req.body || {};
   const data = {
     username: String(body.username || '').trim(),
