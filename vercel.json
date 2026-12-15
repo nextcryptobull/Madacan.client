@@ -9,5 +9,8 @@
     { "src": "/api/(.*)", "dest": "/index.js" },
     { "handle": "filesystem" },
     { "src": "/(.*)", "dest": "/public/index.html" }
+  ],
+  "crons": [
+    { "path": "/api/sync/pull-employees", "schedule": "0 * * * *" }
   ]
 }

@@ -114,6 +114,7 @@ const SCHEMA = [
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     company_id INTEGER NOT NULL,
     employee_id INTEGER,
+    hr_employee_id TEXT,
     contract_number TEXT NOT NULL,
     contract_type TEXT NOT NULL DEFAULT '',
     client_name TEXT NOT NULL DEFAULT '',
@@ -300,6 +301,9 @@ async function ensureSchema() {
     await soft(ddl);
   }
   await soft(`ALTER TABLE employees ADD COLUMN hr_employee_id TEXT`);
+  // Contracts may reference an HR employee directly (pull-employees filter key).
+  await soft(`ALTER TABLE contracts ADD COLUMN hr_employee_id TEXT`);
+  await soft(`CREATE INDEX IF NOT EXISTS idx_contracts_hr_employee_id ON contracts(hr_employee_id)`);
   await soft(`ALTER TABLE leave_balances ADD COLUMN hr_balance_year INTEGER`);
   await soft(`ALTER TABLE leave_balances ADD COLUMN hr_balance_month INTEGER`);
   await soft(`ALTER TABLE leave_balances ADD COLUMN synced_at TEXT`);
@@ -310,6 +314,12 @@ async function ensureSchema() {
     await soft(`ALTER TABLE hr_tickets ADD COLUMN ${column}`);
   }
   await soft(`CREATE UNIQUE INDEX IF NOT EXISTS idx_employees_hr_id ON employees(hr_employee_id) WHERE hr_employee_id IS NOT NULL`);
+  // One-time cleanup: drop ad-hoc seed rows (hr_employee_id IS NULL) from the
+  // shared DB. Legit rows created via the HR pull always carry hr_employee_id.
+  // Guarded by ALLOW_SEED so a local dev database with demo data survives.
+  if (process.env.NODE_ENV !== 'production' || process.env.ALLOW_SEED !== 'true') {
+    await soft(`DELETE FROM employees WHERE hr_employee_id IS NULL`);
+  }
   // Entitlement is HR-owned: zero until HRWorkspace supplies an entered month.
   // Synced values survive restarts; legacy/demo defaults are cleared.
   await soft(`UPDATE leave_balances SET entitlement_days = 0 WHERE synced_at IS NULL`);
