@@ -9,6 +9,7 @@ const { verifyPassword, createSession, registerClient, requireClient } = require
 const store = require('./store');
 const { applyHrEvent } = require('./ticket-sync');
 const { flushOutbox } = require('./integration');
+const { pullHrEmployees } = require('./sync-employees');
 
 const router = express.Router();
 
@@ -222,6 +223,45 @@ router.post('/integrations/client/tickets', requireHrIntegration, wrap(async (re
     updated_at: new Date().toISOString()
   });
 }));
+
+// ------------------------------------------------------------ sync (HR pull)
+
+function authorizeCronOrAdmin(req, res, next) {
+  // Vercel Cron requests carry Authorization: Bearer ${CRON_SECRET}
+  // (CRON_SECRET is auto-injected as an env var on Vercel).
+  const cronSecret = process.env.CRON_SECRET;
+  if (cronSecret) {
+    const provided = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+    const expected = Buffer.from(cronSecret);
+    const supplied = Buffer.from(provided);
+    if (expected.length === supplied.length && crypto.timingSafeEqual(expected, supplied)) {
+      return next();
+    }
+  }
+  // Manual/admin trigger: same shared integration secret as the pull itself.
+  const secret = process.env.CLIENT_INTEGRATION_SECRET;
+  if (secret) {
+    const provided = (req.headers['x-integration-secret'] || '').trim()
+      || (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+    const expected = Buffer.from(secret);
+    const supplied = Buffer.from(provided);
+    if (expected.length === supplied.length && crypto.timingSafeEqual(expected, supplied)) {
+      return next();
+    }
+  }
+  return fail(res, 401, 'Unauthorized: cron secret or integration secret required');
+}
+
+const pullEmployeesHandler = wrap(async (req, res) => {
+  const result = await pullHrEmployees();
+  if (!result.success) return fail(res, 502, result.error || 'Pull from HRWorkspace failed');
+  ok(res, { inserted: result.inserted, updated: result.updated, skipped: result.skipped, total: result.total },
+    { pulledAt: result.pulledAt });
+});
+
+// GET for Vercel Cron (hourly), POST for manual triggers — both guarded.
+router.get('/sync/pull-employees', authorizeCronOrAdmin, pullEmployeesHandler);
+router.post('/sync/pull-employees', authorizeCronOrAdmin, pullEmployeesHandler);
 
 // ------------------------------------------------------------ integrations (outgoing)
 

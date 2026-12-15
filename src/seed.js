@@ -119,6 +119,13 @@ async function getEmployeeId(companyId, fullName) {
 }
 
 async function seedIfEmpty() {
+  // Demo seed is disabled in production unless explicitly re-enabled.
+  // Business rule: the client employee list is populated by the HR pull
+  // (sync-employees), not by demo data — an empty list is acceptable.
+  if (process.env.NODE_ENV === 'production' && process.env.ALLOW_SEED !== 'true') {
+    console.log('Seed skipped: NODE_ENV=production and ALLOW_SEED !== true.');
+    return;
+  }
   const userCount = await tableCount('client_users');
   if (userCount > 0) {
     console.log('Database already seeded (client_users non-empty); skipping seed.');
@@ -220,10 +227,16 @@ async function seedIfEmpty() {
  * Adopt rows from the legacy tables of the previous app version into the
  * Madacan Group company so old data is not lost. Runs after seeding so the
  * target company surely exists.
+ *
+ * NOTE: the shared Turso DB also holds the HRWorkspace `Employee` table
+ * (Prisma, CamelCase). "Legacy employee adoption" is intentionally DISABLED:
+ * copying it would re-inject all 23 HR employees into the client view on every
+ * boot, violating the rule that only contract-linked employees appear here.
+ * Contracts and POs from the legacy app are still adopted.
  */
 async function adoptLegacyRows() {
   const legacy = await readLegacyRows();
-  const legacyEmployees = legacy.employees || [];
+  const legacyEmployees = []; // see note above: employee adoption disabled
   const legacyContracts = legacy.contracts || [];
   const legacyPOs = legacy.purchase_orders || [];
   if (!legacyEmployees.length && !legacyContracts.length && !legacyPOs.length) return;
