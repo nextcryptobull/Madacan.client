@@ -111,6 +111,7 @@ const SCHEMA = [
     phone TEXT NOT NULL DEFAULT '',
     status TEXT NOT NULL DEFAULT 'active',
     hr_employee_id TEXT,
+    photo_url TEXT,
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
   )`,
   `CREATE TABLE IF NOT EXISTS contracts (
