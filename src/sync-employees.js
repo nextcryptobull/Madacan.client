@@ -76,23 +76,24 @@ async function pullHrEmployees() {
     const matricule = emp.matricule || '';
     const badgeNumber = emp.badgeNumber || '';
     const status = emp.archived ? 'archived' : 'active';
+    const photoUrl = emp.photoUrl || emp.photo_url || null;
 
     const existing = await db.query('SELECT id FROM employees WHERE hr_employee_id = ?', [emp.id]);
     if (existing.length > 0) {
       await db.run(
         `UPDATE employees
           SET company_id = ?, full_name = ?, position = ?, department = ?,
-              client_department = ?, matricule = ?, badge_number = ?, status = ?
+              client_department = ?, matricule = ?, badge_number = ?, status = ?, photo_url = ?
           WHERE hr_employee_id = ?`,
-        [companyId, fullName, position, department, clientDepartment, matricule, badgeNumber, status, emp.id]
+        [companyId, fullName, position, department, clientDepartment, matricule, badgeNumber, status, photoUrl, emp.id]
       );
       updated++;
     } else {
       await db.run(
         `INSERT INTO employees
-          (company_id, full_name, position, department, client_department, matricule, badge_number, status, hr_employee_id)
-         VALUES (?,?,?,?,?,?,?,?,?)`,
-        [companyId, fullName, position, department, clientDepartment, matricule, badgeNumber, status, emp.id]
+          (company_id, full_name, position, department, client_department, matricule, badge_number, status, hr_employee_id, photo_url)
+         VALUES (?,?,?,?,?,?,?,?,?,?)`,
+        [companyId, fullName, position, department, clientDepartment, matricule, badgeNumber, status, emp.id, photoUrl]
       );
       inserted++;
     }

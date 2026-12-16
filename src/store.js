@@ -129,7 +129,8 @@ async function listEmployees(companyId) {
       badge_number: e.badge_number,
       email: e.email,
       phone: e.phone,
-      status: e.status
+      status: e.status,
+      photo_url: e.photo_url || null
     });
   }
   return out;
