@@ -603,7 +603,7 @@ function renderEmployeeList() {
   list.innerHTML = employees.map(e =>
     '<div class="emp-item' + (String(activeEmployeeId) === String(e.id) ? ' active' : '') + '" onclick="openEmployee(' + e.id + ')">' +
       '<div class="emp-item-main">' +
-        '<div class="emp-avatar">' + (safePhotoUrl(e.photo_url) ? '<img src="' + safePhotoUrl(e.photo_url) + '" alt="" loading="lazy" onerror="this.style.display=\'none\'">' : initials(e.full_name)) + '</div>' +
+        '<div class="emp-avatar">' + initials(e.full_name) + (safePhotoUrl(e.photo_url) ? '<img src="' + safePhotoUrl(e.photo_url) + '" alt="" loading="lazy" onerror="this.style.display=\'none\'">' : '') + '</div>' +
         '<div class="emp-item-copy"><div class="nm">' + esc(e.full_name) + '</div>' +
         '<div class="mt">' + esc(e.position || '—') + ' · ' + esc(e.department || '—') + '</div></div>' +
       '</div>' +
