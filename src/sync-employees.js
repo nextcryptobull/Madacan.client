@@ -62,7 +62,20 @@ async function pullHrEmployees() {
   // Fallback company for PO adoption: when HR assigns an employee a PO number
   // that the client has never recorded, the sync creates the purchase order on
   // the client's behalf so the employee still gets listed under its PO.
-  const fallbackCompany = (await db.query('SELECT id FROM companies ORDER BY id LIMIT 1'))[0] || null;
+  // The demo dataset ships several companies, so "first by id" would misplace
+  // adopted POs on a company nobody logs into; pick the most active client
+  // instead — the company owning the most purchase orders, tie-broken by the
+  // most synced employees, then by the earliest created company.
+  const fallbackCompany = (
+    await db.query(
+      `SELECT c.id FROM companies c
+       LEFT JOIN purchase_orders po ON po.company_id = c.id
+       LEFT JOIN employees e ON e.company_id = c.id AND e.hr_employee_id IS NOT NULL
+       GROUP BY c.id
+       ORDER BY COUNT(DISTINCT po.id) DESC, COUNT(DISTINCT e.id) DESC, c.id ASC
+       LIMIT 1`
+    )
+  )[0] || null;
 
   const linkedIds = new Set();
   for (const emp of employees) {

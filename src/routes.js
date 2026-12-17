@@ -304,7 +304,7 @@ function authorizeCronOrAdmin(req, res, next) {
 const pullEmployeesHandler = wrap(async (req, res) => {
   const result = await pullHrEmployees();
   if (!result.success) return fail(res, 502, result.error || 'Pull from HRWorkspace failed');
-  ok(res, { inserted: result.inserted, updated: result.updated, skipped: result.skipped, total: result.total },
+  ok(res, { inserted: result.inserted, updated: result.updated, skipped: result.skipped, adopted: result.adopted || 0, removed: result.removed || 0, total: result.total },
     { pulledAt: result.pulledAt });
 });
 
