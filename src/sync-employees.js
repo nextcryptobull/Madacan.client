@@ -41,7 +41,13 @@ async function pullHrEmployees() {
     return { success: false, error: 'Invalid JSON from HRWorkspace' };
   }
 
-  const employees = body && body.data && Array.isArray(body.data.employees) ? body.data.employees : [];
+  // The HR feed contract is { success: true, data: { employees: [...] } }.
+  // Never interpret a malformed/partial response as an empty roster: the stale
+  // cleanup below is destructive and must run only after a validated full feed.
+  if (!body || body.success !== true || !body.data || !Array.isArray(body.data.employees)) {
+    return { success: false, error: 'HRWorkspace returned an incomplete employee feed; no client records were changed' };
+  }
+  const employees = body.data.employees;
   let inserted = 0;
   let updated = 0;
   let skipped = 0;
@@ -53,10 +59,11 @@ async function pullHrEmployees() {
     `SELECT po_number, company_id FROM purchase_orders
       WHERE po_number IS NOT NULL AND TRIM(po_number) <> ''`
   );
-  const poOwners = new Map(); // normalized po_number -> company_id
+  const poOwners = new Map(); // normalized po_number -> Set<company_id>
   for (const row of poRows) {
     const key = String(row.po_number).trim().toUpperCase();
-    if (!poOwners.has(key)) poOwners.set(key, row.company_id);
+    if (!poOwners.has(key)) poOwners.set(key, new Set());
+    poOwners.get(key).add(row.company_id);
   }
 
   // Fallback company for PO adoption: when HR assigns an employee a PO number
@@ -81,11 +88,26 @@ async function pullHrEmployees() {
   for (const emp of employees) {
     if (!emp.id) { skipped++; continue; }
 
-    // Match rule: the HR employee's poNumber must equal a client PO number.
-    const poNumber = (emp.poNumber || '').trim();
+    // Look up the existing link first. If HR changes an employee to a new PO
+    // that has not yet been entered in the client portal, adopt that PO under
+    // the employee's current company rather than an unrelated global fallback.
+    const existing = await db.query('SELECT id, company_id FROM employees WHERE hr_employee_id = ?', [emp.id]);
+    const poNumber = String(emp.poNumber ?? emp.po_number ?? '').trim();
     if (!poNumber) { skipped++; continue; }
-    let companyId = poOwners.get(poNumber.toUpperCase());
+    const owners = poOwners.get(poNumber.toUpperCase()) || new Set();
+    let companyId = existing.length && owners.has(existing[0].company_id)
+      ? existing[0].company_id
+      : owners.size === 1 ? [...owners][0] : null;
+    if (owners.size > 1 && !companyId) {
+      // Duplicate PO numbers across companies are ambiguous. Keep an existing
+      // employee untouched rather than moving it to an arbitrary tenant.
+      if (existing.length) linkedIds.add(emp.id);
+      skipped++;
+      continue;
+    }
     if (!companyId) {
+      const adoptionCompanyId = existing[0]?.company_id || fallbackCompany?.id;
+      if (adoptionCompanyId) {
       // PO adoption: unknown PO number — materialize it as a client
       // purchase_order (open, zero amount, on a dedicated "HR PO" contract)
       // so the employee is listed AND the PO row shows in Contracts & POs
@@ -97,16 +119,17 @@ async function pullHrEmployees() {
         const contract = await db.run(
           `INSERT INTO contracts (company_id, employee_id, hr_employee_id, contract_number, contract_type, client_name, start_date, status)
            VALUES (?,?,?,?,?,?,?,?)`,
-          [fallbackCompany.id, null, emp.id, poNumber, 'po-adopted', '', startDate, 'active']
+          [adoptionCompanyId, null, emp.id, poNumber, 'po-adopted', '', startDate, 'active']
         );
         const contractId = Number(contract.lastInsertRowid);
         await db.run(
           `INSERT INTO purchase_orders (company_id, contract_id, po_number, description, amount, currency, order_date, status)
            VALUES (?,?,?,?,0,'USD','','open')`,
-          [fallbackCompany.id, contractId, poNumber, 'Adopted from HRWorkspace employee PO#']
+          [adoptionCompanyId, contractId, poNumber, 'Adopted from HRWorkspace employee PO#']
         );
-        companyId = fallbackCompany.id;
-        poOwners.set(poNumber.toUpperCase(), companyId);
+        companyId = adoptionCompanyId;
+        if (!poOwners.has(poNumber.toUpperCase())) poOwners.set(poNumber.toUpperCase(), new Set());
+        poOwners.get(poNumber.toUpperCase()).add(companyId);
         adopted++;
       } else { skipped++; continue; }
     }
@@ -121,7 +144,6 @@ async function pullHrEmployees() {
     const status = emp.archived ? 'archived' : 'active';
     const photoUrl = emp.photoUrl || emp.photo_url || null;
 
-    const existing = await db.query('SELECT id FROM employees WHERE hr_employee_id = ?', [emp.id]);
     if (existing.length > 0) {
       await db.run(
         `UPDATE employees
