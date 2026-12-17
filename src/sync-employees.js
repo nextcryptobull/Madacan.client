@@ -106,32 +106,27 @@ async function pullHrEmployees() {
       continue;
     }
     if (!companyId) {
+      // Adopt a changed/new PO under the employee's current company where
+      // possible. Use the fallback only for employees not yet linked locally.
       const adoptionCompanyId = existing[0]?.company_id || fallbackCompany?.id;
-      if (adoptionCompanyId) {
-      // PO adoption: unknown PO number — materialize it as a client
-      // purchase_order (open, zero amount, on a dedicated "HR PO" contract)
-      // so the employee is listed AND the PO row shows in Contracts & POs
-      // (the list JOINs contracts on contract_id).
-      if (fallbackCompany) {
-        // contracts.start_date is NOT NULL — fall back to a safe epoch date
-        // when the HR employee has no dateEmbauche recorded.
-        const startDate = (emp.dateEmbauche ? String(emp.dateEmbauche).substring(0, 10) : '') || '1970-01-01';
-        const contract = await db.run(
-          `INSERT INTO contracts (company_id, employee_id, hr_employee_id, contract_number, contract_type, client_name, start_date, status)
-           VALUES (?,?,?,?,?,?,?,?)`,
-          [adoptionCompanyId, null, emp.id, poNumber, 'po-adopted', '', startDate, 'active']
-        );
-        const contractId = Number(contract.lastInsertRowid);
-        await db.run(
-          `INSERT INTO purchase_orders (company_id, contract_id, po_number, description, amount, currency, order_date, status)
-           VALUES (?,?,?,?,0,'USD','','open')`,
-          [adoptionCompanyId, contractId, poNumber, 'Adopted from HRWorkspace employee PO#']
-        );
-        companyId = adoptionCompanyId;
-        if (!poOwners.has(poNumber.toUpperCase())) poOwners.set(poNumber.toUpperCase(), new Set());
-        poOwners.get(poNumber.toUpperCase()).add(companyId);
-        adopted++;
-      } else { skipped++; continue; }
+      if (!adoptionCompanyId) { skipped++; continue; }
+
+      const startDate = (emp.dateEmbauche ? String(emp.dateEmbauche).substring(0, 10) : '') || '1970-01-01';
+      const contract = await db.run(
+        `INSERT INTO contracts (company_id, employee_id, hr_employee_id, contract_number, contract_type, client_name, start_date, status)
+         VALUES (?,?,?,?,?,?,?,?)`,
+        [adoptionCompanyId, null, emp.id, poNumber, 'po-adopted', '', startDate, 'active']
+      );
+      const contractId = Number(contract.lastInsertRowid);
+      await db.run(
+        `INSERT INTO purchase_orders (company_id, contract_id, po_number, description, amount, currency, order_date, status)
+         VALUES (?,?,?,?,0,'USD','','open')`,
+        [adoptionCompanyId, contractId, poNumber, 'Adopted from HRWorkspace employee PO#']
+      );
+      companyId = adoptionCompanyId;
+      if (!poOwners.has(poNumber.toUpperCase())) poOwners.set(poNumber.toUpperCase(), new Set());
+      poOwners.get(poNumber.toUpperCase()).add(companyId);
+      adopted++;
     }
     linkedIds.add(emp.id);
 
