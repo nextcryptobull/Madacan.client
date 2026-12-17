@@ -308,6 +308,9 @@ async function ensureSchema() {
   await soft(`ALTER TABLE employees ADD COLUMN client_department TEXT NOT NULL DEFAULT ''`);
   await soft(`ALTER TABLE employees ADD COLUMN matricule TEXT NOT NULL DEFAULT ''`);
   await soft(`ALTER TABLE employees ADD COLUMN badge_number TEXT NOT NULL DEFAULT ''`);
+  // Existing production databases may predate employee photo support.
+  // The CREATE TABLE above does not add columns to an already-existing table.
+  await soft(`ALTER TABLE employees ADD COLUMN photo_url TEXT`);
   // Contracts may reference an HR employee directly (pull-employees filter key).
   await soft(`ALTER TABLE contracts ADD COLUMN hr_employee_id TEXT`);
   await soft(`CREATE INDEX IF NOT EXISTS idx_contracts_hr_employee_id ON contracts(hr_employee_id)`);
