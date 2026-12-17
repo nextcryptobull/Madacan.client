@@ -104,10 +104,14 @@ const SCHEMA = [
     full_name TEXT NOT NULL,
     position TEXT NOT NULL DEFAULT '',
     department TEXT NOT NULL DEFAULT '',
+    client_department TEXT NOT NULL DEFAULT '',
+    matricule TEXT NOT NULL DEFAULT '',
+    badge_number TEXT NOT NULL DEFAULT '',
     email TEXT NOT NULL DEFAULT '',
     phone TEXT NOT NULL DEFAULT '',
     status TEXT NOT NULL DEFAULT 'active',
     hr_employee_id TEXT,
+    photo_url TEXT,
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
   )`,
   `CREATE TABLE IF NOT EXISTS contracts (
@@ -301,6 +305,9 @@ async function ensureSchema() {
     await soft(ddl);
   }
   await soft(`ALTER TABLE employees ADD COLUMN hr_employee_id TEXT`);
+  await soft(`ALTER TABLE employees ADD COLUMN client_department TEXT NOT NULL DEFAULT ''`);
+  await soft(`ALTER TABLE employees ADD COLUMN matricule TEXT NOT NULL DEFAULT ''`);
+  await soft(`ALTER TABLE employees ADD COLUMN badge_number TEXT NOT NULL DEFAULT ''`);
   // Contracts may reference an HR employee directly (pull-employees filter key).
   await soft(`ALTER TABLE contracts ADD COLUMN hr_employee_id TEXT`);
   await soft(`CREATE INDEX IF NOT EXISTS idx_contracts_hr_employee_id ON contracts(hr_employee_id)`);

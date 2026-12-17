@@ -124,9 +124,13 @@ async function listEmployees(companyId) {
       full_name: e.full_name,
       position: e.position,
       department: e.department,
+      client_department: e.client_department,
+      matricule: e.matricule,
+      badge_number: e.badge_number,
       email: e.email,
       phone: e.phone,
-      status: e.status
+      status: e.status,
+      photo_url: e.photo_url || null
     });
   }
   return out;
