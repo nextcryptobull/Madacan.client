@@ -46,30 +46,31 @@ The Client pulls this feed in `src/sync-employees.js` via `pullHrEmployees()`.
 
 ---
 
-## 2. Employee Picture Data Accessibility
+## 2. Where HRWorkspace actually stores employee photos
 
-**Yes — employee picture data IS accessible through the HRWorkspace API.**
+Employee-form uploads and webcam captures do **not** write the employee photo
+into the `Employee.photoUrl` column. They call:
 
-Evidence from the HRWorkspace Prisma schema (`prisma/schema.prisma`):
-```prisma
-model Employee {
-  // ... many fields ...
-  photoUrl  String?   // employee photo URL
-  // ...
-}
+```
+POST /api/employees/{id}/documents
+multipart fields: file, type=photo
 ```
 
-The `photoUrl` field is a nullable `String` that stores a URL to the employee's
-photo. The Client sync code already reads both `emp.photoUrl` and
-`emp.photo_url` (snake_case fallback) when upserting employees:
+The route `src/app/api/employees/[id]/documents/route.ts` uploads the bytes
+through `src/lib/cloudinary.ts` when Cloudinary is configured, then creates a
+`Document` row containing `type='photo'`, `filePath`,
+`cloudinaryUrl`, and `cloudinaryPublicId`.
 
-```js
-// src/sync-employees.js
-const photoUrl = emp.photoUrl || emp.photo_url || null;
-```
+HRWorkspace derives `employee.photoUrl` in `src/lib/turso-direct.ts` from
+the latest non-deleted `Document` row of type `photo`, preferring
+`cloudinaryUrl` and falling back to `filePath`. The `Employee.photoUrl`
+column is only a legacy fallback; it is not populated by this employee
+document-upload flow.
 
-So the picture data flows through the existing integration feed — no new
-endpoint is required.
+The integration feed must therefore read the latest photo `Document` row,
+not only select `Employee.photoUrl`. It must also turn local `/uploads/...`
+paths into absolute URLs on the HRWorkspace host before sending them to the
+client portal.
 
 ---
 
@@ -141,10 +142,11 @@ CREATE TABLE IF NOT EXISTS employees (
   `.employee-photo-placeholder` (fallback avatar) are defined
 - Photos render at 40×40px with `object-fit: cover`
 
-**Storage approach:** The Client stores only the **URL** to the photo, not the
-binary image. The actual image bytes remain hosted by HRWorkspace (or wherever
-HRWorkspace's `photoUrl` points — e.g., object storage / CDN). This keeps the
-Client database small and avoids duplicating large blobs.
+**Storage approach:** HRWorkspace uploads image bytes to Cloudinary when
+`CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET`
+are configured. The resulting secure URL is stored in the HRWorkspace
+`Document` row. Madacan.client stores only that URL in `employees.photo_url`;
+it does not need Cloudinary credentials or a second copy of the image.
 
 ---
 
