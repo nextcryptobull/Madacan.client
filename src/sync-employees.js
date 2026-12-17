@@ -46,6 +46,7 @@ async function pullHrEmployees() {
   let updated = 0;
   let skipped = 0;
   let removed = 0;
+  let adopted = 0; // HR PO numbers auto-created as client purchase_orders
 
   // Client PO numbers with their owning company (company of the PO itself).
   const poRows = await db.query(
@@ -58,6 +59,11 @@ async function pullHrEmployees() {
     if (!poOwners.has(key)) poOwners.set(key, row.company_id);
   }
 
+  // Fallback company for PO adoption: when HR assigns an employee a PO number
+  // that the client has never recorded, the sync creates the purchase order on
+  // the client's behalf so the employee still gets listed under its PO.
+  const fallbackCompany = (await db.query('SELECT id FROM companies ORDER BY id LIMIT 1'))[0] || null;
+
   const linkedIds = new Set();
   for (const emp of employees) {
     if (!emp.id) { skipped++; continue; }
@@ -65,8 +71,32 @@ async function pullHrEmployees() {
     // Match rule: the HR employee's poNumber must equal a client PO number.
     const poNumber = (emp.poNumber || '').trim();
     if (!poNumber) { skipped++; continue; }
-    const companyId = poOwners.get(poNumber.toUpperCase());
-    if (!companyId) { skipped++; continue; }
+    let companyId = poOwners.get(poNumber.toUpperCase());
+    if (!companyId) {
+      // PO adoption: unknown PO number — materialize it as a client
+      // purchase_order (open, zero amount, on a dedicated "HR PO" contract)
+      // so the employee is listed AND the PO row shows in Contracts & POs
+      // (the list JOINs contracts on contract_id).
+      if (fallbackCompany) {
+        // contracts.start_date is NOT NULL — fall back to a safe epoch date
+        // when the HR employee has no dateEmbauche recorded.
+        const startDate = (emp.dateEmbauche ? String(emp.dateEmbauche).substring(0, 10) : '') || '1970-01-01';
+        const contract = await db.run(
+          `INSERT INTO contracts (company_id, employee_id, hr_employee_id, contract_number, contract_type, client_name, start_date, status)
+           VALUES (?,?,?,?,?,?,?,?)`,
+          [fallbackCompany.id, null, emp.id, poNumber, 'po-adopted', '', startDate, 'active']
+        );
+        const contractId = Number(contract.lastInsertRowid);
+        await db.run(
+          `INSERT INTO purchase_orders (company_id, contract_id, po_number, description, amount, currency, order_date, status)
+           VALUES (?,?,?,?,0,'USD','','open')`,
+          [fallbackCompany.id, contractId, poNumber, 'Adopted from HRWorkspace employee PO#']
+        );
+        companyId = fallbackCompany.id;
+        poOwners.set(poNumber.toUpperCase(), companyId);
+        adopted++;
+      } else { skipped++; continue; }
+    }
     linkedIds.add(emp.id);
 
     const fullName = [emp.prenoms, emp.nom].filter(Boolean).join(' ').trim();
@@ -119,6 +149,7 @@ async function pullHrEmployees() {
     updated,
     skipped,
     removed,
+    adopted,
     total: employees.length,
     pulledAt: new Date().toISOString(),
   };
